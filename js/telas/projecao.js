@@ -2,7 +2,7 @@
 let horiz = "30";
 
 function renderProj() {
-  const itens = allItens(), vendas = med();
+  const itens = comImposto(allItens()), vendas = med();
   const fim = horiz === "mes" ? endOfMonth(HOJE) : addDays(HOJE, Number(horiz));
   $$("#segHoriz button").forEach(b => b.setAttribute("aria-pressed", b.dataset.h === horiz));
   $("#alertProj").innerHTML = alertaHTML(itens, fim) + atrasadosHTML(itens, fim);

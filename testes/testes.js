@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -255,4 +255,26 @@ test("importação sem pista usa o sinal: + entrada, − saída", () => {
   eq(d.padraoImportacao("Compra no débito", -4), "variavel");
   eq(d.padraoImportacao("Pix recebido · Ana", 20), "pix");
   eq(d.padraoImportacao("Crédito diverso", 5), "outra");
+});
+
+test("DAS estimado do Simples: mês passado e mês atual", () => {
+  const hoje = "2026-12-10", conf = { ligado: true, aliquota: 6, dia: 20 };
+  const e = (data, valor, forma = "pix", status = "realizado") => ({ tipo: "entrada", status, valor, data, forma });
+  const itens = [
+    e("2026-11-05", 10000), e("2026-11-20", 5000, "credito"), e("2026-11-21", 999, "outra"),   // outra não conta
+    e("2026-12-02", 3000), e("2026-12-15", 1000, "credito", "previsto"), e("2026-12-01", 500, "pix", "previsto"), // atrasado não conta
+  ];
+  const r = d.impostoEstimado(itens, conf, hoje, null);
+  eq(r.map(x => [x.mesRef, x.data, x.valor, x.cat, x.status]), [
+    ["2026-11", "2026-12-20", 900, "imposto", "previsto"],     // 15.000 × 6%
+    ["2026-12", "2027-01-20", 240, "imposto", "previsto"],     // (3.000 + 1.000) × 6%
+  ]);
+  // média de vendas entra nos dias que faltam do mês atual (11 a 31 = 21 dias)
+  eq(d.faturamentoMes(itens, "2026-12", hoje, [100, 100, 100, 100, 100, 100, 100]).previsto, 1000 + 2100);
+  // DAS de verdade lançado (ou importado do extrato) tira o estimado daquele vencimento
+  const pago = itens.concat({ tipo: "saida", status: "realizado", cat: "imposto", valor: 880, data: "2026-12-18", desc: "Pagamento DAS" });
+  eq(d.impostoEstimado(pago, conf, hoje, null).map(x => x.mesRef), ["2026-12"]);
+  // depois do vencimento, o do mês passado sai
+  eq(d.impostoEstimado(itens, conf, "2026-12-21", null).map(x => x.mesRef), ["2026-12"]);
+  eq(d.impostoEstimado(itens, { ...conf, ligado: false }, hoje, null), []);
 });

@@ -84,7 +84,7 @@ function liPrev(l) {
     <span class="cal ${atras ? "late" : ""}"><b>${l.data.slice(8, 10)}</b><span>${atras ? "atras." : SEM[wd(l.data)]}</span></span>
     <span><span class="t1">${esc(l.desc || rotulo(l))}</span><span class="t2">${quadrado(corDe(l))}${rotulo(l)}${nomeContato(l) ? " · " + esc(nomeContato(l)) : ""}</span></span>
     <span class="num amt ${classeValor(ehEntrada(l))}">${fmtSinal(signed(l))}</span>
-    ${botaoBaixa(l)}</div>`;
+    ${l.auto ? '<span class="chip mut" title="Calculado pela alíquota em Configurações. Some quando o DAS de verdade for lançado ou importado do extrato.">estimado</span>' : botaoBaixa(l)}</div>`;
 }
 
 /* ---------- indicadores ---------- */
@@ -113,9 +113,11 @@ function resumoComp(itens, mk) {
 
 /* ---------- situação do caixa ---------- */
 const med = () => (cfg.projVendas === false ? null : mediaVendas(allItens(), HOJE));
+/* Lançamentos + DAS estimado (só na projeção; não aparece em Lançamentos). Pode ser chamada duas vezes. */
+const comImposto = itens => (itens.some(l => l.auto) ? itens : itens.concat(impostoEstimado(itens, cfg.imposto, HOJE, med())));
 
 function situacao(itens, fim) {
-  const ser = serie(itens, cfg, HOJE, HOJE, fim, med()), a = analisa(ser);
+  const ser = serie(comImposto(itens), cfg, HOJE, HOJE, fim, med()), a = analisa(ser);
   const apertado = a.min && a.fim && a.min.v < Math.max(a.fim.v * 0.15, 500) && a.min.d !== HOJE;
   return { ser, a, estado: a.primeiroNeg ? "bad" : apertado ? "warn" : "ok" };
 }
@@ -128,7 +130,7 @@ function alerta(tipo, icone, titulo, html) {
 function atrasadosHTML(itens, fim) {
   const atr = atrasadosReceber(itens, HOJE);
   if (!atr.length) return "";
-  const total = soma(atr), semEles = analisa(serie(itens, cfg, HOJE, HOJE, fim, med())).fim.v;
+  const total = soma(atr), semEles = analisa(serie(comImposto(itens), cfg, HOJE, HOJE, fim, med())).fim.v;
   return alerta("info", "$", `${fmt(total)} atrasados ficaram fora da conta.`,
     `${atr.length > 1 ? `São ${atr.length} valores a receber que já venceram e não foram pagos. Como podem não entrar, a projeção não conta com eles.`
       : "É um valor a receber que já venceu e não foi pago. Como pode não entrar, a projeção não conta com ele."}
@@ -138,6 +140,7 @@ function atrasadosHTML(itens, fim) {
 
 function alertaHTML(itens, fim) {
   const { a, estado } = situacao(itens, fim);
+  itens = comImposto(itens);
   const ate = fim === endOfMonth(HOJE) ? "até o fim do mês" : "até " + dLong(fim);
   const forte = (v, cls = "") => `<b class="num ${cls}">${fmt(v)}</b>`;
 

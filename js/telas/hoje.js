@@ -45,9 +45,9 @@ function renderHoje() {
   const curto = addDays(ini, 13) > fimMes, fimGraf = curto ? addDays(HOJE, 14) : fimMes;
   $("#tituloGrafico").textContent = curto ? "Saldo nos próximos dias" : "Saldo dia a dia neste mês";
   $("#notaGrafico").textContent = `${dLong(ini)} a ${dLong(fimGraf)}`;
-  desenharSaldo("#chartHoje", serie(itens, cfg, HOJE, ini, fimGraf, med()), 340);
+  desenharSaldo("#chartHoje", serie(comImposto(itens), cfg, HOJE, ini, fimGraf, med()), 340);
 
-  const prox = itens.filter(l => l.status === "previsto" && l.data <= addDays(HOJE, 7)).sort((x, y) => x.data.localeCompare(y.data));
+  const prox = comImposto(itens).filter(l => l.status === "previsto" && l.data <= addDays(HOJE, 7)).sort((x, y) => x.data.localeCompare(y.data));
   $("#proximos").innerHTML = prox.map(liPrev).join("")
     || vazio('Nada previsto para os próximos 7 dias. Lance contas a pagar e a receber em "+ Lançar", escolhendo "Vai acontecer".');
 }

@@ -184,3 +184,47 @@ function enriquecerDemo(d) {
   d.cfg.metas = { faturamento: 38000, lucro: 5000, orcamento: { fornecedor: 19000, fixa: 6500, variavel: 800, manutencao: 500 } };
   return d;
 }
+
+/* ---------- imposto (Simples Nacional) ---------- */
+/* Faturamento do mês para o Simples: tudo o que entrou, menos "Outra entrada"
+   (estorno, empréstimo, dinheiro do dono), que não é venda. */
+const baseImposto = l => l.tipo === "entrada" && l.forma !== "outra";
+
+/* Faturamento do mês mk: o que já entrou e, no mês atual, também o que ainda deve entrar
+   (a receber no prazo + média de vendas dos dias que faltam). */
+function faturamentoMes(itens, mk, hoje, med) {
+  let real = 0, previsto = 0;
+  for (const l of itens) {
+    if (monthKey(l.data) !== mk || !baseImposto(l)) continue;
+    if (l.status === "realizado") real += l.valor;
+    else if (l.data >= hoje) previsto += l.valor;
+  }
+  if (med && mk === monthKey(hoje)) {
+    for (let d = addDays(hoje, 1); d <= endOfMonth(hoje); d = addDays(d, 1)) previsto += med[wd(d)] || 0;
+  }
+  return { real: arred(real), previsto: arred(previsto), total: arred(real + previsto) };
+}
+
+/* Já existe um DAS lançado (pago ou a pagar) para esse vencimento? Aí o estimado sai. */
+function dasLancado(itens, mesVenc) {
+  return itens.some(l => l.tipo === "saida" && l.cat === "imposto" && monthKey(l.data) === mesVenc
+    && /\b(DAS|SIMPLES)\b/.test(norm(l.desc || l.extratoDesc || "")));
+}
+
+/* DAS estimado do mês passado e deste mês, como contas "a pagar" que só existem na projeção.
+   conf: { ligado, aliquota (%), dia (vencimento, padrão 20) }. */
+function impostoEstimado(itens, conf, hoje, med) {
+  if (!conf || !conf.ligado || !(conf.aliquota > 0)) return [];
+  const out = [], atual = monthKey(hoje);
+  for (const mk of [monthKey(addMonths(atual + "-01", -1)), atual]) {
+    const mesVenc = monthKey(addMonths(mk + "-01", 1));
+    const venc = mesVenc + "-" + String(Math.min(conf.dia || 20, 28)).padStart(2, "0");
+    if (venc < hoje || dasLancado(itens, mesVenc)) continue;
+    const fat = faturamentoMes(itens, mk, hoje, med);
+    const valor = arred(fat.total * conf.aliquota / 100);
+    if (valor <= 0) continue;
+    out.push({ id: "das-" + mk, auto: true, tipo: "saida", status: "previsto", cat: "imposto", valor, data: venc,
+      desc: `DAS Simples Nacional (estimado) ${mk.slice(5, 7)}/${mk.slice(0, 4)}`, mesRef: mk, fat });
+  }
+  return out;
+}
