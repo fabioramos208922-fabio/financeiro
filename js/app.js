@@ -13,6 +13,7 @@ function render() {
   aplicarPersonalizadas(cfg.personalizadas);
   montarFiltroCat();
   desenharTela(renderHoje);
+  desenharTela(renderPainel);
   desenharTela(renderProj);
   desenharTela(renderAvisos);
   desenharTela(renderContatos);
@@ -25,6 +26,7 @@ function render() {
   // na primeira vez conta do zero; depois, só o que mudou
   animar(painelAtivo(), !render.jaAnimou);
   render.jaAnimou = true;
+  vidrarSite();
 }
 
 /* ---------- abas ---------- */

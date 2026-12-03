@@ -1,0 +1,87 @@
+/* Login e conta. */
+input[type=email],input[type=password]{background:var(--surface2);border:1px solid #c6d7f8;border-radius:12px;padding:10px 12px;min-height:42px;min-width:0;font:inherit;color:inherit}
+
+/* ---------- tela de login: vidro líquido sobre fundo cinza-claro (js/vidro.js) ---------- */
+.login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:40px 16px;overflow:auto;color:var(--ink);background:#c9ced8}
+.login[hidden]{display:none}
+
+/* camadas de vidro: sempre irmãs do conteúdo, nunca em volta dele */
+.vidro{overflow:hidden}
+.vidro-simples{background:linear-gradient(to bottom,rgb(255 255 255/.7),rgb(255 255 255/.45));box-shadow:inset 0 0 0 1px rgb(6 25 74/.1);
+  -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
+.vidro-opaco{background:#fff!important;box-shadow:inset 0 0 0 1px #d6e2fa}
+.vidro-filtro{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.lg-camada{position:absolute;inset:0;pointer-events:none}
+
+.lg-cartao{position:relative;width:100%;max-width:400px;margin:auto;cursor:grab}
+.lg-cartao:active{cursor:grabbing}
+.lg-cartao input{cursor:text}
+.lg-camada-cartao{box-shadow:0 30px 70px -10px rgb(6 40 140/.22),inset 0 0 0 1px rgb(255 255 255/.9),inset 0 1px 0 #fff}
+.lg-form{position:relative;display:flex;flex-direction:column;padding:40px 36px;font-family:var(--body)}
+@media (max-width:520px){.lg-form{padding:32px 24px}}
+
+.lg-topo{text-align:center;margin-bottom:26px}
+.lg-marca{display:inline-flex;align-items:center;gap:7px;font-family:var(--display);font-weight:700;font-size:.85rem;letter-spacing:.04em;color:var(--accent);margin-bottom:12px}
+.lg-topo h2{font-family:var(--body);font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
+.lg-topo p{margin:6px 0 0;font-size:15px;color:var(--muted)}
+
+.lg-campo + .lg-campo{margin-top:16px}
+.lg-campo[hidden]{display:none}
+.lg-campo label{display:block;margin:0 0 8px 4px;font-size:13px;font-weight:600;color:var(--ink)}
+.lg-entrada{position:relative}
+#telaLogin .lg-entrada input{position:relative;display:block;width:100%;height:48px;min-height:0;margin:0;padding:0 16px 0 44px;border:0;border-radius:16px;
+  background:rgb(255 255 255/.55);color:var(--ink);font:inherit;font-size:15px;outline:none;box-shadow:inset 0 0 0 1px rgb(6 25 74/.14);transition:box-shadow .15s,background-color .15s}
+#telaLogin .lg-entrada input#lgSenha{padding-right:48px}
+#telaLogin .lg-entrada input::placeholder{color:rgb(80 100 143/.7)}
+#telaLogin .lg-entrada input:hover{box-shadow:inset 0 0 0 1px rgb(6 25 74/.26)}
+#telaLogin .lg-entrada input:focus{background:rgb(255 255 255/.8);box-shadow:inset 0 0 0 2px var(--accent)}
+#telaLogin .lg-entrada input:-webkit-autofill{-webkit-text-fill-color:var(--ink);-webkit-box-shadow:inset 0 0 0 100px #eef4ff;caret-color:var(--ink)}
+.lg-icone{position:absolute;left:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);pointer-events:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s}
+.lg-entrada input:focus ~ .lg-icone{stroke:var(--accent)}
+.lg-olho{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;padding:0}
+.lg-olho:hover,.lg-olho:focus-visible{color:var(--accent)}
+.lg-olho svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lg-olho .olho-fechado,.lg-olho[aria-pressed="true"] .olho-aberto{display:none}
+.lg-olho[aria-pressed="true"] .olho-fechado{display:block}
+.lg-esqueci{display:flex;justify-content:flex-end;margin-top:10px}
+.lg-esqueci:has([hidden]){display:none}
+.lg-link{border:0;background:none;padding:0 4px;border-radius:6px;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;text-underline-offset:4px}
+.lg-link:hover,.lg-link:focus-visible{text-decoration:underline}
+
+.login-msg{margin:14px 0 0;min-height:1.4em;font-size:13.5px;font-weight:600;color:var(--out);text-align:center}
+.login-msg.bom{color:var(--muted);font-weight:400}
+
+.lg-botao{position:relative;display:block;width:100%;height:48px;padding:0;border:0;border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;user-select:none;transition:transform .15s}
+.lg-botao.pri{height:52px;margin-top:14px;font-size:15px;color:#fff}
+.lg-botao:active{transform:scale(.98)}
+.lg-botao:disabled{cursor:default}
+.lg-botao:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lg-botao .lg-camada{box-shadow:0 8px 22px -6px rgb(6 40 140/.25),inset 0 0 0 1px rgb(6 25 74/.1),inset 0 1px 0 #fff}
+.lg-botao.pri .lg-camada{box-shadow:0 12px 28px -8px rgb(18 87 255/.6),inset 0 1px 0 rgb(255 255 255/.45)}
+.lg-botao::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgb(18 87 255/0);transition:background-color .15s;pointer-events:none}
+.lg-botao:hover:not(:disabled)::after{background:rgb(18 87 255/.06)}
+.lg-botao.pri:hover:not(:disabled)::after{background:rgb(255 255 255/.1)}
+.lg-rotulo{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:100%}
+.lg-gira{display:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.lg-botao:disabled .lg-gira{display:block}
+@media (prefers-reduced-motion:no-preference){.lg-gira{animation:gira 1s linear infinite}}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+.lg-ou{display:flex;align-items:center;gap:12px;margin:22px 0;font-size:13px;color:var(--muted)}
+.lg-ou::before,.lg-ou::after{content:"";flex:1;height:1px;background:linear-gradient(to right,transparent,rgb(6 25 74/.18))}
+.lg-ou::after{background:linear-gradient(to left,transparent,rgb(6 25 74/.18))}
+#lgOutro[hidden]{display:none}
+.lg-sociais + .lg-botao{margin-top:10px}
+/* botão do Google: some junto com o espaço quando está desligado */
+.lg-sociais:not(:has(> :not([hidden]))){display:none}
+.lg-botao[hidden]{display:none}
+.lg-g{width:18px;height:18px;flex:none}
+.lg-botao:disabled .lg-g{display:none}
+
+/* e-mail e "Sair" no pé da barra lateral */
+.conta-lat{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.18)}
+.conta-lat[hidden]{display:none}
+.conta-lat span{color:var(--hdr-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .conta-lat .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;align-self:flex-start}
+.top .conta-lat .btn:hover{background:rgba(255,255,255,.22)}
+@media (max-width:900px){.conta-lat{display:none}}

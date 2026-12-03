@@ -1,4 +1,4 @@
-/* Estado do aplicativo e gravação (na nuvem, quando disponível, ou no navegador). */
+/* Estado do aplicativo e gravação: na conta (Supabase ou Claude), quando houver, ou no navegador. */
 const PREFIXO = "caixacerto:";
 let cfg = null, months = {};              // o que está na tela (real ou demonstração)
 let real = { cfg: null, months: {} };     // dados verdadeiros do usuário
@@ -127,18 +127,40 @@ function lerLocal(chave) {
   }
 }
 
-function carregarLocal() {
-  modoLocal = true;
+/* Dados gravados só neste navegador (modo sem login). */
+function lerDadosLocais() {
+  const r = { cfg: null, months: {} };
   try {
-    real.cfg = lerLocal(PREFIXO + "cfg");
+    r.cfg = lerLocal(PREFIXO + "cfg");
     const prefixoMes = PREFIXO + "m-";
     for (const k of Object.keys(localStorage)) {
       if (!k.startsWith(prefixoMes)) continue;
       const dados = lerLocal(k);
-      if (dados) real.months[k.slice(prefixoMes.length)] = dados.itens || [];
+      if (dados) r.months[k.slice(prefixoMes.length)] = dados.itens || [];
     }
   } catch (e) { /* armazenamento bloqueado pelo navegador */ }
+  return r;
+}
+
+function carregarLocal() {
+  modoLocal = true;
+  real = lerDadosLocais();
   setSync("Modo local: dados só neste navegador");
+}
+
+/* Conta nova e vazia: oferece levar o caixa que estava só neste navegador. */
+function oferecerDadosLocais() {
+  let local;
+  try { if (localStorage.getItem(PREFIXO + "levado")) return; local = lerDadosLocais(); } catch (e) { return; }
+  if (!local.cfg) return;
+  const total = Object.values(local.months).reduce((n, l) => n + l.length, 0);
+  confirmar("Levar seus dados para a conta?",
+    `Este navegador tem o caixa "${local.cfg.nome || "Meu negócio"}" com ${total} lançamentos, salvo antes do login. Quer passar tudo para esta conta?`,
+    () => {
+      restaurar(local);
+      try { localStorage.setItem(PREFIXO + "levado", HOJE); } catch (e) { /* sem espaço */ }
+      toast("Dados levados para a sua conta.");
+    });
 }
 
 function aplicarSnapshot(snap) {
@@ -158,7 +180,14 @@ async function init() {
     if (!carregado) setSync("Não consegui carregar seus dados ainda. Verifique a conexão.");
   }, 10000);
   try {
-    if (window.claude && window.claude.use) {
+    col = await entrarNaConta();
+  } catch (e) {
+    clearTimeout(aviso);
+    setSync("Não consegui abrir o login. Verifique a conexão e recarregue a página.");
+    return;
+  }
+  try {
+    if (!col && window.claude && window.claude.use) {
       let user;
       [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
       if (user) id = await user.id();
@@ -172,15 +201,16 @@ async function init() {
     clearTimeout(aviso);
     if (!real.cfg && !demo) {
       // sem ter lido os dados, não grava nada por cima
-      if (falhaCarga) entrarDemo(); else iniciarZerado();
+      if (falhaCarga) entrarDemo();
+      else { iniciarZerado(); if (usuario) oferecerDadosLocais(); }
       return;
     }
     if (!demo) usarDadosReais();
     render();
   };
-  if (!db || !id) { carregarLocal(); pronto(); return; }
+  if (!col && (!db || !id)) { carregarLocal(); pronto(); return; }
 
-  col = db.collection("data/users/" + id);
+  if (!col) col = db.collection("data/users/" + id);
   col.onSnapshot(snap => {
     aplicarSnapshot(snap);
     if (snap.metadata.fromCache) { if (!demo && real.cfg) render(); return; }

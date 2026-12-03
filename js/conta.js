@@ -1,0 +1,198 @@
+/* Login com o Supabase: cada pessoa entra com e-mail e senha e vê só os próprios dados.
+   Sem js/nuvem-config.js preenchido, nada aqui é usado e o app segue como antes. */
+const hashInicial = location.hash;        // o Supabase limpa o endereço ao ler o link do e-mail
+const buscaInicial = location.search;     // erros da volta do Google podem vir aqui
+const PROVEDORES = { google: "Google" };
+const provedorLigado = p => p === "google" && SUPABASE_GOOGLE;
+let sb = null, usuario = null;
+
+const nuvemConfigurada = () => !!(SUPABASE_URL && SUPABASE_CHAVE);
+
+function clienteSupabase() {
+  if (!sb && nuvemConfigurada() && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE);
+  return sb;
+}
+
+/* Mesma forma da coleção do Claude (doc().set/delete e onSnapshot), para estado.js
+   gravar e ler do mesmo jeito. Cada mês e a configuração são uma linha da tabela. */
+function colecaoSupabase(uid) {
+  const tabela = () => sb.from("documentos");
+  const conferir = ({ error }) => {
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
+  };
+  return {
+    doc: id => ({
+      set: async dados => conferir(await tabela().upsert({ user_id: uid, id, dados, atualizado: new Date().toISOString() })),
+      delete: async () => conferir(await tabela().delete().eq("user_id", uid).eq("id", id)),
+    }),
+    onSnapshot(cb, erro) {
+      let ultimo = null;
+      const ler = async () => {
+        const { data, error } = await tabela().select("id,dados").eq("user_id", uid);
+        if (error) { erro({ code: error.code }); return; }
+        const texto = JSON.stringify(data);
+        if (texto === ultimo) return;     // nada mudou: não redesenha
+        ultimo = texto;
+        cb({ metadata: { fromCache: false }, docs: data.map(r => ({ id: r.id, data: () => r.dados })) });
+      };
+      ler();
+      // Ao voltar para a página, traz o que foi lançado em outro aparelho.
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) ler(); });
+    },
+  };
+}
+
+/* ---------- tela de login ---------- */
+const MODOS_LOGIN = {
+  entrar:  { titulo: "Entrar", texto: "Use seu e-mail e senha para ver o seu caixa.", botao: "Entrar", senha: "current-password", troca: "Criar conta" },
+  criar:   { titulo: "Criar conta", texto: "Cada conta tem o seu próprio caixa. Ninguém mais vê os seus lançamentos.", botao: "Criar conta", senha: "new-password", troca: "Já tenho conta" },
+  esqueci: { titulo: "Esqueci a senha", texto: "Enviamos um link para você criar uma senha nova.", botao: "Enviar link", senha: null, troca: "Voltar" },
+  nova:    { titulo: "Senha nova", texto: "Escolha a nova senha da sua conta.", botao: "Salvar senha", senha: "new-password", troca: null },
+};
+let modoLogin = "entrar";
+
+function modoDoLogin(m, msg) {
+  modoLogin = m;
+  const c = MODOS_LOGIN[m];
+  $("#lgTitulo").textContent = c.titulo;
+  $("#lgTexto").textContent = c.texto;
+  $("#lgBotaoTxt").textContent = c.botao;
+  $("#lgEmailWrap").hidden = m === "nova";
+  $("#lgSenhaWrap").hidden = !c.senha;
+  if (c.senha) $("#lgSenha").autocomplete = c.senha;
+  $("#lgSenha").value = "";
+  verSenha(false);
+  $("#lgEsqueci").hidden = m !== "entrar";
+  $("#lgOutro").hidden = !c.troca;
+  $$("[data-provedor]").forEach(b => { b.hidden = !provedorLigado(b.dataset.provedor) || m !== "entrar" && m !== "criar"; });
+  $("#lgTrocaTxt").textContent = c.troca || "";
+  avisoLogin(msg || "");
+  setTimeout(() => (m === "nova" ? $("#lgSenha") : $("#lgEmail")).focus(), 30);
+}
+
+function verSenha(ver) {
+  $("#lgSenha").type = ver ? "text" : "password";
+  $("#lgOlho").setAttribute("aria-pressed", ver);
+  $("#lgOlho").setAttribute("aria-label", ver ? "Esconder senha" : "Mostrar senha");
+}
+$("#lgOlho").onclick = () => verSenha($("#lgSenha").type === "password");
+
+function avisoLogin(msg, bom) {
+  $("#lgMsg").textContent = msg;
+  $("#lgMsg").classList.toggle("bom", !!bom);
+}
+
+function traduzErro(e) {
+  const c = (e && e.code) || "", m = ((e && e.message) || "").toLowerCase();
+  if (c === "invalid_credentials" || m.includes("invalid login")) return "E-mail ou senha incorretos.";
+  if (c === "email_not_confirmed" || m.includes("not confirmed")) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+  if (c === "user_already_exists" || m.includes("already registered")) return "Já existe uma conta com este e-mail. Clique em \"Já tenho conta\".";
+  if (c === "weak_password" || m.includes("at least")) return "A senha precisa ter pelo menos 6 caracteres.";
+  if (c === "same_password") return "A senha nova precisa ser diferente da antiga.";
+  if (m.includes("provider is not enabled") || m.includes("unsupported provider")) return "Esse jeito de entrar ainda não foi ligado no Supabase.";
+  if (c.includes("rate_limit") || m.includes("rate limit")) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
+  if (m.includes("fetch") || m.includes("network")) return "Sem conexão. Verifique a internet e tente de novo.";
+  return "Não deu certo: " + ((e && e.message) || "erro desconhecido");
+}
+
+/* Mostra a tela de login e só termina quando houver uma sessão aberta. */
+function pedirLogin(modo, msg) {
+  $("#telaLogin").hidden = false;
+  modoDoLogin(modo, msg);
+  return new Promise(resolve => {
+    const endereco = location.origin + location.pathname;
+    $("#lgEsqueci").onclick = () => modoDoLogin("esqueci");
+    $("#lgTroca").onclick = () => modoDoLogin(modoLogin === "entrar" ? "criar" : "entrar");
+    const travar = sim => $$("#fmLogin .lg-botao").forEach(b => { b.disabled = sim; });
+    // Vai para a página do Google; na volta, entrarNaConta() encontra a sessão já aberta.
+    $$("[data-provedor]").forEach(b => {
+      b.onclick = async () => {
+        const p = b.dataset.provedor;
+        travar(true);
+        avisoLogin(`Abrindo o ${PROVEDORES[p]}…`, true);
+        try { sessionStorage.setItem(PREFIXO + "provedor", p); } catch (e) { /* sem armazenamento */ }
+        try {
+          const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: endereco } });
+          if (error) throw error;
+        } catch (erro) {
+          avisoLogin(traduzErro(erro));
+          travar(false);
+        }
+      };
+    });
+    $("#fmLogin").onsubmit = async e => {
+      e.preventDefault();
+      const email = $("#lgEmail").value.trim(), senha = $("#lgSenha").value;
+      if (modoLogin !== "nova" && !/^\S+@\S+\.\S+$/.test(email)) { avisoLogin("Escreva um e-mail válido."); return; }
+      if (MODOS_LOGIN[modoLogin].senha && senha.length < 6) { avisoLogin("A senha precisa ter pelo menos 6 caracteres."); return; }
+      travar(true);
+      $("#lgBotaoTxt").textContent = "Aguarde";
+      avisoLogin("");
+      try {
+        let r;
+        if (modoLogin === "entrar") r = await sb.auth.signInWithPassword({ email, password: senha });
+        else if (modoLogin === "criar") r = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: endereco } });
+        else if (modoLogin === "esqueci") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: endereco });
+        else r = await sb.auth.updateUser({ password: senha });
+        if (r.error) throw r.error;
+
+        if (modoLogin === "esqueci") { modoDoLogin("entrar"); avisoLogin("Se houver conta com este e-mail, o link chega em instantes. Veja também o spam.", true); return; }
+        if (modoLogin === "criar" && !r.data.session) {
+          modoDoLogin("entrar");
+          $("#lgEmail").value = email;
+          avisoLogin("Conta criada! Abra o link que enviamos para " + email + " e depois entre aqui.", true);
+          return;
+        }
+        const { data } = await sb.auth.getSession();
+        if (!data.session) throw new Error("sessão não aberta");
+        $("#telaLogin").hidden = true;
+        if (modoLogin === "nova") toast("Senha nova salva.");
+        resolve(data.session);
+      } catch (erro) {
+        avisoLogin(traduzErro(erro));
+      } finally {
+        travar(false);
+        $("#lgBotaoTxt").textContent = MODOS_LOGIN[modoLogin].botao;
+      }
+    };
+  });
+}
+
+/* Chamada por init(): devolve a coleção da pessoa logada, ou null sem Supabase. */
+async function entrarNaConta() {
+  if (!nuvemConfigurada()) return null;
+  if (!clienteSupabase()) throw new Error("Biblioteca do Supabase não carregou");
+  setSync("Verificando login…");
+  const params = new URLSearchParams(hashInicial.slice(1));
+  new URLSearchParams(buscaInicial).forEach((v, k) => { if (!params.has(k)) params.set(k, v); });
+  let { data: { session } } = await sb.auth.getSession();
+  if (params.get("type") === "recovery" && session) session = await pedirLogin("nova");
+  if (!session) {
+    const erroLink = params.get("error_code") === "otp_expired" ? "Esse link expirou. Peça outro." : "";
+    let p = "";
+    try { p = sessionStorage.getItem(PREFIXO + "provedor") || ""; } catch (e) { /* sem armazenamento */ }
+    const nome = PROVEDORES[p] ? "o " + PROVEDORES[p] : "a conta externa";
+    const erroExterno = params.get("error") === "access_denied" ? `A entrada com ${nome} foi cancelada.`
+      : params.get("error") ? `Não deu para entrar com ${nome}: ` + (params.get("error_description") || params.get("error")) : "";
+    if (erroExterno) history.replaceState(null, "", location.pathname);
+    session = await pedirLogin(erroLink ? "esqueci" : "entrar", erroLink || erroExterno);
+  }
+  try { sessionStorage.removeItem(PREFIXO + "provedor"); } catch (e) { /* sem armazenamento */ }
+  usuario = session.user;
+  sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") location.replace(location.pathname); });
+  $("#contaEmail").textContent = $("#cfContaEmail").textContent = usuario.email;
+  $("#contaLat").hidden = $("#cfConta").hidden = false;
+  return colecaoSupabase(usuario.id);
+}
+
+/* Sai só depois de gravar o que falta; senão pergunta. */
+async function sairDaConta() {
+  gravarPendentes();
+  await Promise.all(Object.values(chains)).catch(() => {});
+  const fim = async () => { await sb.auth.signOut().catch(() => {}); location.replace(location.pathname); };
+  if (dirty.size) confirmar("Sair sem salvar?", "Algumas alterações ainda não foram salvas e serão perdidas.", fim);
+  else fim();
+}
+
+$("#btnSair").onclick = sairDaConta;
+$("#cfSair").onclick = sairDaConta;

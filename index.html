@@ -14,6 +14,9 @@
 <link rel="stylesheet" href="css/futurista.css?v=ea021b86">
 <link rel="stylesheet" href="css/completo.css?v=37d28028">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
+<link rel="stylesheet" href="css/conta.css?v=83b439d3">
+<link rel="stylesheet" href="css/painel.css?v=4e419011">
+<link rel="stylesheet" href="css/vidro-site.css?v=ff30121e">
 </head>
 <body>
 <header class="top">
@@ -28,6 +31,7 @@
     </div>
     <nav class="tabs" role="tablist" aria-label="Seções">
       <button class="tab" role="tab" id="t-hoje" aria-controls="p-hoje" data-tab="hoje" aria-selected="true" aria-label="Hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span class="longo">Hoje</span><span class="curto">Hoje</span></button>
+      <button class="tab" role="tab" id="t-painel" aria-controls="p-painel" data-tab="painel" aria-selected="false" aria-label="Painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-5"/><path d="M4 21h16"/></svg><span class="longo">Painel</span><span class="curto">Painel</span></button>
       <button class="tab" role="tab" id="t-projecao" aria-controls="p-projecao" data-tab="projecao" aria-selected="false" aria-label="Projeção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg><span class="longo">Projeção</span><span class="curto">Projeção</span></button>
       <button class="tab" role="tab" id="t-lancamentos" aria-controls="p-lancamentos" data-tab="lancamentos" aria-selected="false" aria-label="Lançamentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span class="longo">Lançamentos</span><span class="curto">Lançam.</span></button>
       <button class="tab" role="tab" id="t-contatos" aria-controls="p-contatos" data-tab="contatos" aria-selected="false" aria-label="Clientes e fornecedores"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 2.5-6 6-6s6 2 6 6M16 5a3.5 3.5 0 0 1 0 6.5M17.5 14.5c2.3.7 3.5 2.6 3.5 5.5"/></svg><span class="longo">Clientes e fornecedores</span><span class="curto">Contatos</span></button>
@@ -37,6 +41,10 @@
       <button class="tab" role="tab" id="t-relatorios" aria-controls="p-relatorios" data-tab="relatorios" aria-selected="false" aria-label="Relatórios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span class="longo">Relatórios</span><span class="curto">Relatór.</span></button>
       <button class="tab" role="tab" id="t-config" aria-controls="p-config" data-tab="config" aria-selected="false" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="longo">Configurações</span><span class="curto">Ajustes</span></button>
     </nav>
+    <div class="conta-lat" id="contaLat" hidden>
+      <span class="small" id="contaEmail"></span>
+      <button class="btn sm" id="btnSair">Sair</button>
+    </div>
   </div>
 </header>
 <div class="demo" id="demoBar" hidden>
@@ -60,6 +68,25 @@
     <div class="card">
       <div class="card-h"><h3>Próximos 7 dias</h3><span class="sp"></span><button class="btn sm ghost" data-goto="projecao">Ver tudo</button></div>
       <div class="list" id="proximos"></div>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <section class="panel" id="p-painel" role="tabpanel" aria-labelledby="t-painel">
+    <div class="pd-topo"><h2>Painel</h2><p class="muted" id="pdSub"></p></div>
+    <div class="pd-kpis" id="pdKpis"></div>
+    <div class="pd-linha">
+      <div class="card"><div class="card-h"><h3>Saúde do caixa</h3></div><div id="pdSaude"></div></div>
+      <div class="card">
+        <div class="card-h"><div><h3>Entradas mês a mês</h3><div class="pd-ano-nota" id="pdAnoNota"></div></div><span class="sp"></span><div class="pd-leg-ano" id="pdAnoLeg"></div></div>
+        <div class="pd-ano" id="pdAno"></div><div class="pd-dica" id="pdDica" hidden></div>
+      </div>
+    </div>
+    <div class="pd-linha inv">
+      <div class="card"><div class="card-h"><div><h3>Quando o dinheiro entra</h3><span class="small muted">entradas por dia nas últimas 8 semanas</span></div></div>
+        <div class="pd-calor" id="pdCalor"></div>
+        <div class="pd-calor-leg">menos<i style="background:var(--surface2)"></i><i style="background:#cfe0ff"></i><i style="background:#8fb2ff"></i><i style="background:#4f86ff"></i><i style="background:var(--accent)"></i>mais</div></div>
+      <div class="card"><div class="card-h"><h3>Como o dinheiro entrou</h3><span class="sp"></span><span class="small muted">neste mês</span></div><div class="pd-formas" id="pdFormas"></div></div>
     </div>
   </section>
 
@@ -211,6 +238,11 @@
 
   <!-- CONFIG -->
   <section class="panel" id="p-config" role="tabpanel" aria-labelledby="t-config">
+    <div class="card" id="cfConta" hidden>
+      <div class="card-h"><h2>Sua conta</h2></div>
+      <div class="row"><span>Você entrou como <b id="cfContaEmail"></b></span><span class="sp"></span><button class="btn" id="cfSair">Sair</button></div>
+      <p class="small muted" style="margin:12px 0 0">Seus dados ficam guardados na sua conta e só você vê. Para outra pessoa usar, ela cria a própria conta.</p>
+    </div>
     <div class="card">
       <div class="card-h"><h2>Negócio e saldo inicial</h2></div>
       <div class="fg">
@@ -331,6 +363,59 @@
   </div>
 </div>
 
+<!-- TELA DE LOGIN (só com o Supabase configurado): vidro líquido sobre fundo cinza-claro, ver js/vidro.js -->
+<div class="login" id="telaLogin" hidden>
+  <div class="lg-cartao" id="lgCartao">
+    <div class="lg-camada lg-camada-cartao" data-vidro="32,56,72,16,0.4,0.92" aria-hidden="true"></div>
+    <form class="lg-form" id="fmLogin" novalidate>
+      <header class="lg-topo">
+        <span class="lg-marca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>Caixa Certo</span>
+        <h2 id="lgTitulo">Entrar</h2>
+        <p id="lgTexto"></p>
+      </header>
+      <div class="lg-campo" id="lgEmailWrap">
+        <label for="lgEmail">E-mail</label>
+        <div class="lg-entrada">
+          <div class="lg-camada" data-vidro="16,22,36,10,0.4,0.35" aria-hidden="true"></div>
+          <input type="email" id="lgEmail" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com">
+          <svg class="lg-icone" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </div>
+      </div>
+      <div class="lg-campo" id="lgSenhaWrap">
+        <label for="lgSenha">Senha</label>
+        <div class="lg-entrada">
+          <div class="lg-camada" data-vidro="16,22,36,10,0.4,0.35" aria-hidden="true"></div>
+          <input type="password" id="lgSenha" autocomplete="current-password" placeholder="Sua senha">
+          <svg class="lg-icone" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <button type="button" class="lg-olho" id="lgOlho" aria-label="Mostrar senha" aria-pressed="false">
+            <svg class="olho-aberto" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="olho-fechado" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+          </button>
+        </div>
+        <div class="lg-esqueci"><button type="button" class="lg-link" id="lgEsqueci">Esqueci a senha</button></div>
+      </div>
+      <p class="login-msg" id="lgMsg" role="alert"></p>
+      <button class="lg-botao pri" type="submit" id="lgBotao">
+        <span class="lg-camada" data-vidro="26,22,48,14,0.4,0.12" style="background-color:rgb(18 87 255 / .92)" aria-hidden="true"></span>
+        <span class="lg-rotulo"><svg class="lg-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><span id="lgBotaoTxt">Entrar</span></span>
+      </button>
+      <div id="lgOutro">
+        <div class="lg-ou">ou</div>
+        <div class="lg-sociais" id="lgSociais">
+          <button class="lg-botao" type="button" id="lgGoogle" data-provedor="google" aria-label="Continuar com Google" hidden>
+            <span class="lg-camada" data-vidro="26,22,36,14,0.4,0.12" style="background-color:rgb(255 255 255 / .6)" aria-hidden="true"></span>
+            <span class="lg-rotulo"><svg class="lg-gira" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg><svg class="lg-g" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg><span><span class="lg-longo">Continuar com </span>Google</span></span>
+          </button>
+        </div>
+        <button class="lg-botao" type="button" id="lgTroca">
+          <span class="lg-camada" data-vidro="26,22,36,14,0.4,0.12" style="background-color:rgb(255 255 255 / .6)" aria-hidden="true"></span>
+          <span class="lg-rotulo" id="lgTrocaTxt">Criar conta</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <!-- A ordem importa: regras de negócio, depois estado, telas e por fim a inicialização. -->
@@ -345,11 +430,17 @@
 <script src="js/dominio/gestao.js?v=5d59e381"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
 <script src="js/util.js?v=2afab847"></script>
-<script src="js/estado.js?v=ce4e3e41"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/nuvem-config.js?v=bdd4460c"></script>
+<script src="js/estado.js?v=ec7bb121"></script>
 <script src="js/animacao.js?v=f77a4f3a"></script>
 <script src="js/componentes.js?v=b9fb195b"></script>
 <script src="js/graficos.js?v=76b4d0d4"></script>
+<script src="js/conta.js?v=f039cbe5"></script>
+<script src="js/vidro.js?v=0ca0f746"></script>
+<script src="js/vidro-site.js?v=d35d5aed"></script>
 <script src="js/telas/hoje.js?v=56ad59e9"></script>
+<script src="js/telas/painel.js?v=a76b31e2"></script>
 <script src="js/telas/projecao.js?v=68aca310"></script>
 <script src="js/telas/personalizadas.js?v=2f97867c"></script>
 <script src="js/telas/lancamentos.js?v=2e49bbbc"></script>
@@ -359,6 +450,6 @@
 <script src="js/telas/contatos.js?v=f2c53be4"></script>
 <script src="js/telas/metas.js?v=d69e51af"></script>
 <script src="js/telas/relatorios.js?v=f1404feb"></script>
-<script src="js/app.js?v=013f97b2"></script>
+<script src="js/app.js?v=069f2d1f"></script>
 </body>
 </html>
