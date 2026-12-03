@@ -65,6 +65,7 @@ function abrirContato(c) {
   $("#ctTipo").value = c ? c.tipo : filtroContato || "cliente";
   $("#ctTel").value = c ? c.tel : "";
   $("#ctObs").value = c ? c.obs : "";
+  $("#ctSemCob").checked = !!(c && c.semCobranca);
   $("#ctExcluir").hidden = !c;
   const hist = c ? allItens().filter(l => l.contatoId === c.id).sort((a, b) => b.data.localeCompare(a.data)) : [];
   $("#ctHist").innerHTML = hist.length ? `<h3>Histórico</h3><div class="tbl-wrap"><table><tbody>${hist.slice(0, 12).map(l =>
@@ -78,7 +79,7 @@ $("#fmContato").addEventListener("submit", e => {
   if (!nome) { toast("Digite o nome"); return; }
   if (tel && !telefoneWhats(tel)) { toast("Telefone com DDD, por exemplo (75) 99999-0000"); return; }
   if (contatos().some(c => c !== contatoEdit && norm(c.nome) === norm(nome))) { toast("Já existe um contato com esse nome"); return; }
-  const dados = { nome, tel, tipo: $("#ctTipo").value, obs: $("#ctObs").value.trim() };
+  const dados = { nome, tel, tipo: $("#ctTipo").value, obs: $("#ctObs").value.trim(), semCobranca: $("#ctSemCob").checked };
   cfg.contatos = contatoEdit
     ? contatos().map(c => (c.id === contatoEdit.id ? { ...c, ...dados } : c))
     : [...contatos(), { id: uid(), ...dados }];

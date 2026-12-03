@@ -37,3 +37,69 @@ Se a pessoa já tinha conta com o mesmo e-mail e senha, o Supabase junta as duas
 
 Quem já usava o app sem login: ao criar a conta no mesmo navegador, o app pergunta se quer levar
 os dados que estavam salvos ali.
+
+## Cobrança automática no WhatsApp
+
+Todo dia às 9h (horário de Brasília) uma rotina no Supabase olha os valores a receber de cada cliente
+e manda a mensagem de cobrança sozinha, mesmo com o site fechado. Faça depois de ligar o login (passos acima).
+
+O que ela manda (as opções ficam em **Configurações > Cobrança automática no WhatsApp**):
+- lembrete alguns dias antes de vencer, no dia do vencimento e/ou de tempos em tempos quando atrasa;
+- uma mensagem só por cliente, com tudo o que ele deve até aquele dia e a chave Pix, se você colocar;
+- atrasados há mais de 30 dias param de receber; contatos marcados com "Não mandar cobrança automática" nunca recebem;
+- ninguém recebe duas mensagens no mesmo dia. Os últimos envios aparecem na própria tela.
+
+### 1. Escolha por onde o WhatsApp sai
+
+**Opção A: Z-API (mais simples, usa um número seu)** — https://z-api.io, plano pago (cerca de R$ 100/mês).
+1. Crie a conta e uma **instância**, e leia o QR Code com o WhatsApp do número que vai cobrar
+   (de preferência um número só da loja, com o WhatsApp Business).
+2. Anote o **ID da instância**, o **Token da instância** e, em **Segurança**, o **Client-Token**.
+
+**Opção B: API oficial da Meta (WhatsApp Cloud API)** — cobra por mensagem (alguns centavos), precisa de um número que não esteja no WhatsApp do celular.
+1. Em https://developers.facebook.com crie um app do tipo **Empresa** e adicione o produto **WhatsApp**.
+2. Cadastre o número e anote o **ID do número de telefone**. Gere um **token permanente** (usuário do sistema no Gerenciador de Negócios).
+3. Em **Modelos de mensagem**, crie um modelo chamado `cobranca`, categoria **Utilidade**, idioma **Português (BR)**, com este texto:
+   `Olá, {{1}}! Passando para lembrar do valor em aberto com {{2}}: {{3}}. Total: {{4}}. {{5}}. Qualquer dúvida, é só responder. Obrigado!`
+   Espere a aprovação da Meta antes de ligar.
+
+### 2. Publique a rotina
+
+Instale o Supabase CLI (https://supabase.com/docs/guides/cli) e, na pasta do projeto, rode:
+
+```
+supabase login
+supabase link --project-ref SEU-PROJETO
+supabase functions deploy cobranca-whatsapp --no-verify-jwt
+```
+
+(`--no-verify-jwt` porque quem chama todo dia é o agendador; a rotina confere a senha sozinha.)
+
+Depois guarde os segredos (troque os valores). Invente uma senha longa para o `CRON_SECRET`:
+
+```
+supabase secrets set CRON_SECRET=uma-senha-longa-qualquer COBRANCA_EMAILS=seu@email.com
+```
+
+Z-API:
+```
+supabase secrets set WHATSAPP_PROVEDOR=zapi ZAPI_INSTANCIA=... ZAPI_TOKEN=... ZAPI_CLIENT_TOKEN=...
+```
+Meta:
+```
+supabase secrets set WHATSAPP_PROVEDOR=meta META_TOKEN=... META_TELEFONE_ID=... META_MODELO=cobranca
+```
+
+`COBRANCA_EMAILS` são os e-mails (separados por vírgula) que podem usar a cobrança. Como as mensagens saem
+do seu número e da sua conta paga, quem não estiver nessa lista não consegue disparar nada.
+
+### 3. Agende
+
+No **SQL Editor**, abra o arquivo `cobranca.sql`, troque as duas linhas marcadas (o endereço do projeto
+e a mesma senha do `CRON_SECRET`) e clique em **Run**.
+
+### 4. Ligue e teste
+
+Entre no site com o e-mail liberado, vá em **Configurações > Cobrança automática no WhatsApp**, mande uma
+**mensagem de teste** para o seu número, escolha as opções, marque **Ligar** e salve. A seção **Se fosse hoje**
+mostra quem receberia mensagem hoje. Cadastre o WhatsApp dos clientes em **Clientes e fornecedores**.

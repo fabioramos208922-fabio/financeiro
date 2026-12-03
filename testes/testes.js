@@ -154,3 +154,44 @@ test("resumo do período soma igual ao resumo do ano", () => {
   eq([arred2(r.entradas), arred2(r.saidas), arred2(r.resultado)], [ano.entradas, ano.saidas, ano.resultado]);
   function arred2(v) { return Math.round(v * 100) / 100; }
 });
+
+test("cobrança automática: quem recebe hoje e o texto", async () => {
+  const r = await import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase", "functions", "cobranca-whatsapp", "regras.js")).href);
+  const hoje = "2026-12-10";
+  const contatos = [
+    { id: "a", nome: "Ana", tel: "(75) 99999-0000" },
+    { id: "b", nome: "Bia", tel: "75 98888-1111" },
+    { id: "c", nome: "Caio", tel: "" },                                   // sem telefone
+    { id: "d", nome: "Davi", tel: "75 97777-2222", semCobranca: true },   // pediu para não receber
+    { id: "e", nome: "Eva", tel: "75 96666-3333" },
+  ];
+  const it = (contatoId, data, valor, extra = {}) => ({ id: contatoId + data, contatoId, data, valor, tipo: "entrada", status: "previsto", desc: "Fiado", ...extra });
+  const itens = [
+    it("a", "2026-12-12", 50),           // 2 dias antes
+    it("a", "2027-01-12", 50),           // longe: não entra na mensagem
+    it("b", "2026-12-04", 30.1),         // 6 dias de atraso (a cada 3: sim)
+    it("b", "2026-12-10", 20.2),         // vence hoje
+    it("c", "2026-12-10", 10),
+    it("d", "2026-12-10", 10),
+    it("e", "2026-12-05", 10),           // 5 dias de atraso (a cada 3: não)
+    it("e", "2026-12-10", 99, { status: "realizado" }),
+    it("e", "2026-12-12", 99, { tipo: "saida" }),
+  ];
+  const cfg = { ligado: true, diasAntes: 2, noDia: true, atraso: 3, pix: "loja@pix.com" };
+  const lista = r.escolherCobrancas(itens, contatos, cfg, hoje);
+  eq(lista.map(c => [c.contato.nome, c.motivo, c.total, c.abertos.length, c.tel]),
+    [["Ana", "antes", 50, 1, "5575999990000"], ["Bia", "atrasado", 50.3, 2, "5575988881111"]]);
+  eq(r.escolherCobrancas(itens, contatos, { ...cfg, ligado: false }, hoje), []);
+  eq(r.escolherCobrancas(itens, contatos, { ...cfg, atraso: 0 }, hoje).map(c => [c.contato.nome, c.motivo]), [["Ana", "antes"], ["Bia", "hoje"]]);
+  // atrasado há mais de 30 dias para de receber
+  eq(r.escolherCobrancas([it("b", "2026-11-01", 5)], contatos, { ...cfg, atraso: 1 }, hoje), []);
+
+  const txt = r.textoCobranca(lista[1], "Mercadinho", cfg, hoje);
+  assert(txt.startsWith("Olá, Bia! Passando para lembrar do valor em aberto com Mercadinho:"), txt);
+  assert(txt.includes("• Fiado: R$ 30,10 (venceu em 04/12)") && txt.includes("• Fiado: R$ 20,20 (vence hoje)"), txt);
+  assert(txt.includes("Total: R$ 50,30.") && txt.includes("Pix: loja@pix.com"), txt);
+  const partes = r.partesModelo(lista[1], "Mercadinho", cfg, hoje);
+  eq(partes.length, 5);
+  assert(partes.every(p => !/[\n\t]/.test(p)));
+  eq(r.hojeBrasil(new Date("2026-12-10T02:00:00Z")), "2026-12-09");      // 23h em Brasília ainda é dia 9
+});

@@ -151,3 +151,12 @@ input[type=text],input[type=date],input[type=month],select{background:var(--surf
 @keyframes surge{from{opacity:0;transform:translateY(10px)}}
 @keyframes crescey{from{transform:scaleY(0)}}
 @keyframes crescex{from{transform:scaleX(0)}}
+
+/* cobrança automática (Configurações) */
+.cb-lista{display:flex;flex-direction:column}
+.cb-item summary,.cb-linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.cb-item summary{cursor:pointer;list-style:none}
+.cb-item summary::-webkit-details-marker{display:none}
+.cb-item summary::before{content:"›";color:var(--muted);transition:transform .15s}
+.cb-item[open] summary::before{transform:rotate(90deg)}
+.cb-msg{white-space:pre-wrap;font:13px/1.5 var(--body);background:var(--surface2);border-radius:12px;padding:12px 14px;margin:8px 0 10px}

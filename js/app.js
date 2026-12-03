@@ -23,6 +23,7 @@ function render() {
   desenharTela(renderRelatorios);
   desenharTela(renderPersonalizadas);
   desenharTela(renderCfg);
+  desenharTela(renderCobranca);
   // na primeira vez conta do zero; depois, só o que mudou
   animar(painelAtivo(), !render.jaAnimou);
   render.jaAnimou = true;

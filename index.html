@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css?v=e11c7409">
 <link rel="stylesheet" href="css/layout.css?v=ac09f83c">
-<link rel="stylesheet" href="css/componentes.css?v=c08eff15">
+<link rel="stylesheet" href="css/componentes.css?v=20e214d7">
 <link rel="stylesheet" href="css/futurista.css?v=ea021b86">
 <link rel="stylesheet" href="css/completo.css?v=37d28028">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
@@ -254,6 +254,27 @@
       <label class="switch" for="cfMedia"><input type="checkbox" id="cfMedia"> <span>Somar a média de vendas do dia (dinheiro, Pix e débito das últimas 4 semanas) na projeção</span></label>
       <div style="margin-top:14px"><button class="btn pri" id="cfSalvar">Salvar</button></div>
     </div>
+    <div class="card" id="cbCard">
+      <div class="card-h"><h2>Cobrança automática no WhatsApp</h2><span class="sp"></span><span class="chip" id="cbEstado"></span></div>
+      <p class="small muted" style="margin-top:0">Todo dia às 9h o Caixa Certo manda sozinho a mensagem de cobrança para os clientes com valor a receber e WhatsApp cadastrado. Funciona mesmo com o site fechado.</p>
+      <div class="alert info" id="cbAviso" hidden></div>
+      <label class="switch" for="cbLigado"><input type="checkbox" id="cbLigado"> <span>Ligar a cobrança automática</span></label>
+      <div class="fg" style="margin-top:12px">
+        <div class="f"><label for="cbAntes">Lembrete antes de vencer</label><select id="cbAntes"><option value="0">Não mandar</option><option value="1">1 dia antes</option><option value="2">2 dias antes</option><option value="3">3 dias antes</option><option value="5">5 dias antes</option><option value="7">7 dias antes</option></select></div>
+        <div class="f"><label for="cbAtraso">Quando atrasar</label><select id="cbAtraso"><option value="0">Não cobrar</option><option value="1">Cobrar todo dia</option><option value="3">A cada 3 dias</option><option value="7">A cada 7 dias</option></select></div>
+        <div class="f"><label for="cbPix">Chave Pix (opcional, vai na mensagem)</label><input type="text" id="cbPix" autocomplete="off"></div>
+      </div>
+      <label class="switch" for="cbNoDia"><input type="checkbox" id="cbNoDia"> <span>Mandar no dia do vencimento</span></label>
+      <div style="margin-top:14px"><button class="btn pri" id="cbSalvar">Salvar cobrança</button></div>
+      <h3 style="margin:18px 0 6px">Se fosse hoje</h3>
+      <div id="cbPrevia"></div>
+      <div id="cbTesteBox" hidden>
+        <h3 style="margin:18px 0 6px">Testar</h3>
+        <div class="row"><input type="text" id="cbTesteTel" inputmode="tel" placeholder="Seu WhatsApp com DDD" autocomplete="off" style="max-width:240px"><button class="btn" id="cbTestar">Enviar mensagem de teste</button></div>
+        <h3 style="margin:18px 0 6px">Últimos envios</h3>
+        <div id="cbEnvios"></div>
+      </div>
+    </div>
     <div class="card">
       <div class="card-h"><h2>Regras aprendidas</h2><span class="sp"></span><span class="small muted">Criadas quando você confirma uma importação</span></div>
       <div id="regras"></div>
@@ -337,6 +358,7 @@
       <div class="f"><label for="ctTel">WhatsApp com DDD</label><input type="text" id="ctTel" inputmode="tel" autocomplete="off"></div>
       <div class="f full"><label for="ctObs">Observação</label><input type="text" id="ctObs" autocomplete="off"></div>
     </div>
+    <label class="switch" for="ctSemCob" style="margin:4px 0 12px"><input type="checkbox" id="ctSemCob"> <span>Não mandar cobrança automática para este contato</span></label>
     <div id="ctHist"></div>
     <div class="row"><button type="button" class="btn danger" id="ctExcluir" hidden>Excluir</button><span class="sp"></span><button type="button" class="btn" id="ctCancelar">Cancelar</button><button type="submit" class="btn pri">Salvar</button></div>
   </form>
@@ -447,9 +469,10 @@
 <script src="js/telas/resultado.js?v=0435c69b"></script>
 <script src="js/telas/configuracoes.js?v=4ed8e556"></script>
 <script src="js/telas/extrato.js?v=d7dc5e93"></script>
-<script src="js/telas/contatos.js?v=f2c53be4"></script>
+<script src="js/telas/contatos.js?v=7ccf6679"></script>
+<script src="js/telas/cobranca.js?v=fc1c16d3"></script>
 <script src="js/telas/metas.js?v=d69e51af"></script>
 <script src="js/telas/relatorios.js?v=f1404feb"></script>
-<script src="js/app.js?v=069f2d1f"></script>
+<script src="js/app.js?v=aca5cee7"></script>
 </body>
 </html>
