@@ -30,6 +30,13 @@ function classify(desc, valor, regras) {
   return { v: null, origem: "?", revisar: true };
 }
 
+/* Quando nenhuma regra reconhece a linha: entrada vira Pix (se for Pix) ou "Outra entrada";
+   saída vira "Despesa variável", o gasto mais comum de quem paga por Pix ou débito. */
+function padraoImportacao(desc, valor) {
+  if (valor > 0) return /PIX/.test(norm(desc)) ? "pix" : "outra";
+  return "variavel";
+}
+
 /* Casa a linha com um previsto de mesmo tipo e valor, com até 7 dias de diferença. */
 function achaPrevisto(row, itens, usados) {
   const tipo = row.valor > 0 ? "entrada" : "saida", v = Math.abs(row.valor);

@@ -25,9 +25,12 @@ function prepararImportacao(rows, itens, regras) {
     // aplicação/resgate vem desmarcado: o dinheiro só mudou de lugar (a pessoa pode marcar)
     const investimento = !dup && !prev && ehInvestimento(r.desc);
     if (prev) usados.add(prev.id);
-    const c = prev
+    let c = prev
       ? { v: ehEntrada(prev) ? prev.forma : prev.cat, origem: "previsto", revisar: false }
       : classify(r.desc, r.valor, regras);
+    // Sem pista: o sinal já diz se entrou ou saiu. Preenche com o mais comum e marca "confira",
+    // para a importação não travar esperando a pessoa preencher linha por linha.
+    if (!c.v) c = { v: padraoImportacao(r.desc, r.valor), origem: "padrao", revisar: true };
     return {
       ...r, tipo: r.valor > 0 ? "entrada" : "saida", v: c.v, origemCls: c.origem, revisar: c.revisar,
       incluir: !dup && !investimento, dup, investimento, prev: prev ? prev.id : null, prevDesc: prev ? prev.desc : null,
@@ -50,6 +53,7 @@ async function lerArquivo(f) {
 }
 
 const semClasse = r => r.incluir && !r.v && !r.prev;
+const preenchidoPadrao = r => r.incluir && r.origemCls === "padrao";
 
 function etiquetaOrigem(r) {
   if (r.dup) return '<span class="chip mut">já importado</span>';
@@ -57,6 +61,7 @@ function etiquetaOrigem(r) {
   if (r.origemCls === "previsto") return `<span class="chip in">baixa: ${esc(r.prevDesc || "previsto")}</span>`;
   const [cls, txt] = {
     regra: ["acc", "sua regra"],
+    padrao: ["warn", "confira"],
     ia: ["warn", "IA, confira"],
     auto: r.revisar ? ["warn", "confira"] : ["acc", "automático"],
     voce: ["acc", "você"],
@@ -66,7 +71,7 @@ function etiquetaOrigem(r) {
 
 function renderImpTopo() {
   const novos = imp.filter(r => r.incluir), pend = imp.filter(semClasse).length;
-  const invs = imp.filter(r => r.investimento && !r.incluir).length;
+  const invs = imp.filter(r => r.investimento && !r.incluir).length, padrao = imp.filter(preenchidoPadrao).length;
   const dups = imp.filter(r => r.dup).length, baixas = novos.filter(r => r.prev).length;
   $("#impTitulo").textContent = `${imp.length} movimentações no arquivo`;
   $("#impResumo").textContent = [
@@ -74,11 +79,12 @@ function renderImpTopo() {
     baixas ? `${baixas} vão dar baixa em contas previstas` : "",
     dups ? `${dups} já tinham sido importadas (ignoradas)` : "",
     invs ? `${invs} de aplicação ou resgate desmarcadas (o dinheiro só mudou de lugar)` : "",
-    pend ? `${pend} sem categoria: escreva ou escolha${sample ? " ou use a IA" : ""}` : "tudo classificado",
+    pend ? `${pend} sem categoria: escreva ou escolha${sample ? " ou use a IA" : ""}`
+      : padrao ? `${padrao} preenchidas sozinhas pelo sinal (+ entrada, − saída): confira as marcadas "confira"` : "tudo classificado",
   ].filter(Boolean).join(" · ");
   $("#btnImportar").textContent = `Importar ${novos.length}`;
   $("#btnImportar").disabled = !novos.length || pend > 0;
-  $("#btnIA").disabled = !pend;
+  $("#btnIA").disabled = !(pend || padrao);
 }
 
 function renderImp() {
@@ -127,7 +133,7 @@ ${pend.map((r, i) => `${i}\t${r.valor.toFixed(2)}\t${r.desc}`).join("\n")}`;
 }
 
 $("#btnIA").onclick = async () => {
-  const pend = imp.filter(semClasse);
+  const pend = imp.filter(r => semClasse(r) || preenchidoPadrao(r));
   if (!pend.length || !sample) return;
   const b = $("#btnIA");
   b.disabled = true;
@@ -138,7 +144,7 @@ $("#btnIA").onclick = async () => {
     let n = 0;
     for (const o of respostas) {
       const r = o && pend[o.i];
-      if (!r || r.v) continue;
+      if (!r || (r.v && r.origemCls !== "padrao")) continue;
       if (Object.hasOwn(r.tipo === "entrada" ? FORMAS : CATS, o.v)) { r.v = o.v; r.origemCls = "ia"; n++; }
     }
     toast(n ? `A IA classificou ${n} lançamentos. Confira os marcados em amarelo.` : "A IA não conseguiu classificar. Escolha manualmente.");

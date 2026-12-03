@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -248,4 +248,11 @@ test("extrato com Histórico e Descrição: guarda quem pagou e separa investime
   const antigo = [{ origem: "extrato", tipo: "entrada", valor: 20, data: "2026-12-02", extratoDesc: "Pix recebido" }];
   assert(d.jaImportado(r.rows[0], antigo));
   assert(!d.jaImportado(r.rows[4], antigo));
+});
+
+test("importação sem pista usa o sinal: + entrada, − saída", () => {
+  eq(d.padraoImportacao("Pix enviado · Bruno", -10), "variavel");
+  eq(d.padraoImportacao("Compra no débito", -4), "variavel");
+  eq(d.padraoImportacao("Pix recebido · Ana", 20), "pix");
+  eq(d.padraoImportacao("Crédito diverso", 5), "outra");
 });
