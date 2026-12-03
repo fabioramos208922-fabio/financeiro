@@ -9,8 +9,10 @@ const ALVOS_VIDRO = {
   ".tabs":  { bevel: 16, escala: 34, aberracao: 4, frost: 1.5 },
   ".hero":  { bevel: 24, escala: 56, aberracao: 6, frost: 1.5 },
   ".modal": { bevel: 24, escala: 50, aberracao: 5, frost: 6 },
-  ".card,.tile,.pd-kpi,.alert,.demo": { bevel: 22, escala: 50, aberracao: 5, frost: 3 },
+  ".pd-kpi": { bevel: 22, escala: 50, aberracao: 5, frost: 3 },
 };
+/* Os cartões que rolam com a página (.card, .tile, .alert) ficam só com o vidro fosco do CSS:
+   com a curva da luz neles a rolagem caía de ~190 para ~30 quadros por segundo. */
 const SELETOR_VIDRO = Object.keys(ALVOS_VIDRO).join(",");
 const celular = () => matchMedia("(max-width:900px)").matches;
 const filtrosVidro = new Map();
@@ -19,7 +21,7 @@ let caixaFiltros = null;
 
 function opcoesVidro(el) {
   for (const [sel, o] of Object.entries(ALVOS_VIDRO)) if (el.matches(sel)) return o;
-  return ALVOS_VIDRO[".card,.tile,.pd-kpi,.alert,.demo"];
+  return ALVOS_VIDRO[".pd-kpi"];
 }
 
 function filtroVidro(w, h, raio, o) {
