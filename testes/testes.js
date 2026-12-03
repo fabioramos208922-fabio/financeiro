@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -230,4 +230,22 @@ test("média de vendas: semanas reais e sem recebimento de fiado", () => {
   const m = d.mediaVendas(curto, hoje);
   eq([m[2], m[3], m[0]], [100, 300, 200]);   // ter, qua, e domingo = média geral
   eq(d.mediaVendas([], hoje), [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test("extrato com Histórico e Descrição: guarda quem pagou e separa investimento", () => {
+  const csv = "Extrato Conta Corrente \nConta ;123\nSaldo ;0,90\n\nData Lançamento;Histórico;Descrição;Valor;Saldo\n"
+    + "02/12/2026;Pix recebido;Ana Souza;20,00;0,90\n02/12/2026;Pix enviado ;Bruno Lima;-10,00;-19,10\n"
+    + "02/12/2026;Resgate;Cdb Porq Obj Banco X S A;43,52;-9,10\n01/12/2026;Aplicação;Cdb Porquinho Banco X;-1.150,00;175,83\n"
+    + "29/11/2026;Pix recebido;Carla;1.000,00;1.330,83";
+  const r = d.parseCSV(csv);
+  eq(r.rows.map(l => [l.data, l.desc, l.valor]), [
+    ["2026-12-02", "Pix recebido · Ana Souza", 20], ["2026-12-02", "Pix enviado · Bruno Lima", -10],
+    ["2026-12-02", "Resgate · Cdb Porq Obj Banco X S A", 43.52], ["2026-12-01", "Aplicação · Cdb Porquinho Banco X", -1150],
+    ["2026-11-29", "Pix recebido · Carla", 1000]]);
+  eq(r.rows.map(l => d.ehInvestimento(l.desc)), [false, false, true, true, false]);
+  eq(["Rendimento poupança", "Pix recebido João Resgate", "Mercado Aplicado"].map(d.ehInvestimento), [true, true, false]);
+  // linha importada antes (só "Pix recebido") não é importada de novo
+  const antigo = [{ origem: "extrato", tipo: "entrada", valor: 20, data: "2026-12-02", extratoDesc: "Pix recebido" }];
+  assert(d.jaImportado(r.rows[0], antigo));
+  assert(!d.jaImportado(r.rows[4], antigo));
 });

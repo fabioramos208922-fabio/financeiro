@@ -55,12 +55,17 @@ function detectaColunas(linhas) {
   if (cab >= 0) {
     const h = linhas[cab].map(norm);
     const acha = re => h.findIndex(c => re.test(c));
+    // "Data Lançamento" não é descrição
+    const ehTexto = c => !/^DATA/.test(c) && !ehValor(c);
+    const desc = h.findIndex(c => ehTexto(c) && /(DESCRI|HISTOR|LANCAMENTO|DETALHE|MEMO|TITULO|ESTABELEC)/.test(c));
+    // Banco com "Histórico" (Pix recebido) e "Descrição" (quem pagou): usa as duas
+    const hist = h.findIndex(c => ehTexto(c) && /HISTOR/.test(c));
+    const descr = h.findIndex(c => ehTexto(c) && /(DESCRI|DETALHE|ESTABELEC)/.test(c));
     return {
       cab,
       data: acha(/^DATA/),
-      // "Data Lançamento" não é descrição
-      desc: h.findIndex(c => !/^DATA/.test(c) && !ehValor(c)
-        && /(DESCRI|HISTOR|LANCAMENTO|DETALHE|MEMO|TITULO|ESTABELEC)/.test(c)),
+      desc,
+      extra: hist >= 0 && descr >= 0 && hist !== descr ? (desc === hist ? descr : hist) : -1,
       valor: acha(/^VALOR/),
       credito: acha(/^(CREDITO|ENTRADA)/),
       debito: acha(/^(DEBITO|SAIDA)/),
@@ -106,7 +111,9 @@ function parseCSV(text) {
     if (!data) continue;
     const valor = valorDaLinha(r, col);
     if (isNaN(valor) || valor === 0) continue;
-    const desc = col.desc >= 0 ? r[col.desc] : r.filter((c, i) => i !== col.data && i !== col.valor).join(" ");
+    let desc = (col.desc >= 0 ? r[col.desc] : r.filter((c, i) => i !== col.data && i !== col.valor).join(" ")).trim();
+    const extra = col.extra >= 0 ? (r[col.extra] || "").trim() : "";
+    if (extra && norm(extra) !== norm(desc)) desc = desc ? desc + " · " + extra : extra;
     if (/^SALDO/.test(norm(desc))) continue;
     rows.push({ data, desc: desc || "(sem descrição)", valor, fitid: null });
   }

@@ -50,6 +50,15 @@ function jaImportado(row, itens) {
     const mesmoValor = Math.abs(signed(l) - row.valor) < 0.009;
     // Alguns bancos reutilizam o FITID: exige também a data ou o valor.
     if (row.fitid) return l.fitid === row.fitid && (mesmaData || mesmoValor);
-    return mesmaData && mesmoValor && norm(l.extratoDesc || l.desc) === norm(row.desc);
+    // Antes só o "Histórico" era guardado ("Pix recebido"); agora vem também o nome
+    // ("Pix recebido · Ana"). Os dois jeitos contam como a mesma linha.
+    const a = norm(l.extratoDesc || l.desc), b = norm(row.desc);
+    return mesmaData && mesmoValor && (a === b || b.startsWith(a + " · ") || a.startsWith(b + " · "));
   });
+}
+
+/* Aplicação e resgate de investimento (CDB, poupança, "porquinho", "caixinha"):
+   o dinheiro só muda de lugar, não é venda nem gasto. */
+function ehInvestimento(desc) {
+  return /\b(APLICACAO|APLIC|RESGATE|CDB|LCI|LCA|POUPANCA|PORQUINHO|PORQ|COFRINHO|CAIXINHA|INVESTIMENTO|TESOURO DIRETO)\b/.test(norm(desc));
 }

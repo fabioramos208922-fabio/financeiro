@@ -22,13 +22,15 @@ function prepararImportacao(rows, itens, regras) {
   return [...rows].sort((a, b) => a.data.localeCompare(b.data)).map(r => {
     const dup = jaImportado(r, itens);
     const prev = dup ? null : achaPrevisto(r, itens, usados);
+    // aplicação/resgate vem desmarcado: o dinheiro só mudou de lugar (a pessoa pode marcar)
+    const investimento = !dup && !prev && ehInvestimento(r.desc);
     if (prev) usados.add(prev.id);
     const c = prev
       ? { v: ehEntrada(prev) ? prev.forma : prev.cat, origem: "previsto", revisar: false }
       : classify(r.desc, r.valor, regras);
     return {
       ...r, tipo: r.valor > 0 ? "entrada" : "saida", v: c.v, origemCls: c.origem, revisar: c.revisar,
-      incluir: !dup, dup, prev: prev ? prev.id : null, prevDesc: prev ? prev.desc : null,
+      incluir: !dup && !investimento, dup, investimento, prev: prev ? prev.id : null, prevDesc: prev ? prev.desc : null,
     };
   });
 }
@@ -51,6 +53,7 @@ const semClasse = r => r.incluir && !r.v && !r.prev;
 
 function etiquetaOrigem(r) {
   if (r.dup) return '<span class="chip mut">já importado</span>';
+  if (r.investimento && !r.incluir) return '<span class="chip mut">investimento: não entra</span>';
   if (r.origemCls === "previsto") return `<span class="chip in">baixa: ${esc(r.prevDesc || "previsto")}</span>`;
   const [cls, txt] = {
     regra: ["acc", "sua regra"],
@@ -63,12 +66,14 @@ function etiquetaOrigem(r) {
 
 function renderImpTopo() {
   const novos = imp.filter(r => r.incluir), pend = imp.filter(semClasse).length;
+  const invs = imp.filter(r => r.investimento && !r.incluir).length;
   const dups = imp.filter(r => r.dup).length, baixas = novos.filter(r => r.prev).length;
   $("#impTitulo").textContent = `${imp.length} movimentações no arquivo`;
   $("#impResumo").textContent = [
     `${novos.length} para importar`,
     baixas ? `${baixas} vão dar baixa em contas previstas` : "",
     dups ? `${dups} já tinham sido importadas (ignoradas)` : "",
+    invs ? `${invs} de aplicação ou resgate desmarcadas (o dinheiro só mudou de lugar)` : "",
     pend ? `${pend} sem categoria: escreva ou escolha${sample ? " ou use a IA" : ""}` : "tudo classificado",
   ].filter(Boolean).join(" · ");
   $("#btnImportar").textContent = `Importar ${novos.length}`;
