@@ -11,7 +11,7 @@
      pix        chave Pix opcional, vai no fim da mensagem
    Contato com semCobranca = true nunca recebe mensagem automática. */
 
-export const PADRAO_COBRANCA = { ligado: false, diasAntes: 2, noDia: true, atraso: 3, pix: "" };
+export const PADRAO_COBRANCA = { ligado: false, diasAntes: 3, noDia: true, atraso: 3, pix: "" };
 /* Depois disso o atrasado para de receber mensagem automática (vira conversa, não lembrete). */
 export const LIMITE_ATRASO = 30;
 
@@ -64,7 +64,9 @@ export function escolherCobrancas(itens, contatos, config, hoje) {
     // o mais urgente manda no tom da mensagem
     const motivo = ["atrasado", "hoje", "antes"].find(m => motivos.includes(m));
     const total = abertos.reduce((a, l) => a + centavos(l.valor), 0) / 100;
-    saida.push({ contato: c, tel, abertos, motivo, total });
+    // no lembrete antes, a data que vence (a que disparou o aviso)
+    const vence = motivo === "antes" ? abertos.find(l => diasEntre(hoje, l.data) === o.diasAntes).data : null;
+    saida.push({ contato: c, tel, abertos, motivo, total, vence, faltam: vence ? o.diasAntes : 0 });
   }
   return saida;
 }
@@ -74,17 +76,22 @@ function linhaItem(l, hoje) {
   return `${l.desc || "Compra"}: ${reais(l.valor)} (${quando})`;
 }
 
-const ABERTURA = {
-  antes: "Passando para lembrar do pagamento que está chegando",
-  hoje: "Passando para lembrar do pagamento que vence hoje",
-  atrasado: "Passando para lembrar do valor em aberto",
-};
+/* Primeira frase da mensagem, conforme o motivo. */
+function abertura(cob, empresa) {
+  const com = `com ${empresa || "a gente"}`;
+  if (cob.motivo === "antes") {
+    const prazo = cob.faltam === 1 ? "amanhã" : `daqui a ${cob.faltam} dias`;
+    return `Passando para avisar que o seu pagamento ${com} vence ${prazo}, no dia ${dataBR(cob.vence)}. Você tem até essa data para pagar:`;
+  }
+  if (cob.motivo === "hoje") return `Passando para avisar que o seu pagamento ${com} vence hoje:`;
+  return `Passando para lembrar do valor em aberto ${com}, que já venceu:`;
+}
 
 /* Texto livre (Z-API e parecidos). */
 export function textoCobranca(cob, empresa, config, hoje) {
   const o = { ...PADRAO_COBRANCA, ...(config || {}) };
   const linhas = cob.abertos.map(l => "• " + linhaItem(l, hoje));
-  return `Olá, ${cob.contato.nome}! ${ABERTURA[cob.motivo]} com ${empresa || "a gente"}:\n`
+  return `Olá, ${cob.contato.nome}! ${abertura(cob, empresa)}\n`
     + linhas.join("\n")
     + `\nTotal: ${reais(cob.total)}.`
     + (o.pix ? `\nPix: ${o.pix}` : "")

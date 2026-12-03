@@ -187,7 +187,13 @@ test("cobrança automática: quem recebe hoje e o texto", async () => {
   eq(r.escolherCobrancas([it("b", "2026-11-01", 5)], contatos, { ...cfg, atraso: 1 }, hoje), []);
 
   const txt = r.textoCobranca(lista[1], "Mercadinho", cfg, hoje);
-  assert(txt.startsWith("Olá, Bia! Passando para lembrar do valor em aberto com Mercadinho:"), txt);
+  assert(txt.startsWith("Olá, Bia! Passando para lembrar do valor em aberto com Mercadinho, que já venceu:"), txt);
+  // padrão: 3 dias antes, com a data e o prazo
+  const ana = r.escolherCobrancas([it("a", "2026-12-13", 50)], contatos, { ligado: true }, hoje);
+  eq(ana.map(c => [c.motivo, c.faltam, c.vence]), [["antes", 3, "2026-12-13"]]);
+  assert(r.textoCobranca(ana[0], "Mercadinho", {}, hoje).startsWith("Olá, Ana! Passando para avisar que o seu pagamento com Mercadinho vence daqui a 3 dias, no dia 13/12. Você tem até essa data para pagar:\n• Fiado: R$ 50,00 (vence em 13/12)"));
+  const amanha = r.escolherCobrancas([it("a", "2026-12-11", 50)], contatos, { ligado: true, diasAntes: 1 }, hoje)[0];
+  assert(r.textoCobranca(amanha, "Mercadinho", {}, hoje).includes("vence amanhã, no dia 11/12"));
   assert(txt.includes("• Fiado: R$ 30,10 (venceu em 04/12)") && txt.includes("• Fiado: R$ 20,20 (vence hoje)"), txt);
   assert(txt.includes("Total: R$ 50,30.") && txt.includes("Pix: loja@pix.com"), txt);
   const partes = r.partesModelo(lista[1], "Mercadinho", cfg, hoje);
