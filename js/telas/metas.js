@@ -9,7 +9,7 @@ function barraMeta(nome, valor, limite, nota, estado) {
 }
 
 function renderMetas() {
-  const itens = allItens(), metas = cfg.metas || {}, a = andamentoMetas(itens, metas, HOJE);
+  const itens = allItens(), metas = cfg.metas || {}, a = andamentoMetas(paraResultado(itens), metas, HOJE);
   const saldo = saldoRealizado(itens, cfg, HOJE), folego = diasDeFolego(itens, saldo, HOJE), pe = pontoEquilibrio(a.r);
   $("#tilesMetas").innerHTML =
     tile("Neste ritmo, o mês fecha em", contar(a.ritmo), "entradas até agora projetadas para o mês") +
@@ -71,7 +71,11 @@ function renderAvisos() {
   if (pagarAtraso.length) add("bad", `<b>${conta(pagarAtraso.length, "conta atrasada", "contas atrasadas")}</b>: ${fmt(soma(pagarAtraso))}`, "projecao", "Ver contas");
   if (hoje.length) add("warn", `<b>${conta(hoje.length, "conta vence", "contas vencem")} hoje</b>: ${fmt(soma(hoje))}`, "projecao", "Ver contas");
   if (receberAtraso.length) add("warn", `<b>${conta(receberAtraso.length, "recebimento atrasado", "recebimentos atrasados")}</b>: ${fmt(soma(receberAtraso))}`, "contatos", "Cobrar");
-  for (const o of andamentoMetas(itens, cfg.metas, HOJE).orcamento) {
+  if (impostoPronto(cfg.imposto) && cfg.imposto.regime === "mei") {
+    const m = limiteMei(itens, cfg.imposto, HOJE);
+    if (m.pct >= 0.8) add(m.pct >= 1 ? "bad" : "warn", `<b>${m.pct >= 1 ? "Passou do limite do MEI" : "Perto do limite do MEI"}</b>: ${fmt(m.fat)} de ${fmt(m.limite)} no ano`, "config", "Ver imposto");
+  }
+  for (const o of andamentoMetas(paraResultado(itens), cfg.metas, HOJE).orcamento) {
     if (o.estado !== "ok") add(o.estado, `<b>${CATS[o.k]}</b> ${o.estado === "bad" ? "passou do limite do mês" : "vai passar do limite do mês"}`, "metas", "Ver limite");
   }
   if (!demo && modoLocal && itens.length >= 10 && (!cfg.backupEm || cfg.backupEm < addDays(HOJE, -30))) {

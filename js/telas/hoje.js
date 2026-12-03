@@ -12,7 +12,7 @@ function melhorDia() {
 
 function renderHoje() {
   const itens = allItens(), mk = monthKey(HOJE), fimMes = endOfMonth(HOJE), em30 = addDays(HOJE, 30);
-  const r = resumoMes(itens, mk), { ra, txt } = resumoComp(itens, mk);
+  const ir = paraResultado(itens), r = resumoMes(ir, mk), { ra, txt } = resumoComp(ir, mk);
   const saldo = saldoRealizado(itens, cfg, HOJE);
   const mes = situacao(itens, fimMes), p30 = situacao(itens, em30);
   const estados = [p30.estado, mes.estado];

@@ -185,8 +185,8 @@ function enriquecerDemo(d) {
   return d;
 }
 
-/* ---------- imposto (Simples Nacional) ---------- */
-/* Faturamento do mês para o Simples: tudo o que entrou, menos "Outra entrada"
+/* ---------- imposto (Simples Nacional ou MEI) ---------- */
+/* Faturamento do mês: tudo o que entrou, menos "Outra entrada"
    (estorno, empréstimo, dinheiro do dono), que não é venda. */
 const baseImposto = l => l.tipo === "entrada" && l.forma !== "outra";
 
@@ -205,26 +205,68 @@ function faturamentoMes(itens, mk, hoje, med) {
   return { real: arred(real), previsto: arred(previsto), total: arred(real + previsto) };
 }
 
+/* Guia do DAS (Simples ou MEI) lançada ou importada do extrato. */
+const ehDAS = l => l.tipo === "saida" && l.cat === "imposto" && /\b(DAS|SIMPLES|MEI)\b/.test(norm(l.desc || l.extratoDesc || ""));
+
 /* Já existe um DAS lançado (pago ou a pagar) para esse vencimento? Aí o estimado sai. */
 function dasLancado(itens, mesVenc) {
-  return itens.some(l => l.tipo === "saida" && l.cat === "imposto" && monthKey(l.data) === mesVenc
-    && /\b(DAS|SIMPLES)\b/.test(norm(l.desc || l.extratoDesc || "")));
+  return itens.some(l => ehDAS(l) && monthKey(l.data) === mesVenc);
 }
 
+/* Simples: porcentagem do faturamento. MEI: valor fixo por mês, vendendo ou não. */
+function valorImposto(conf, faturamento) {
+  return conf.regime === "mei" ? arred(Number(conf.valorMei) || 0) : arred(faturamento * (Number(conf.aliquota) || 0) / 100);
+}
+const impostoPronto = conf => !!(conf && conf.ligado && (conf.regime === "mei" ? conf.valorMei > 0 : conf.aliquota > 0));
+const nomeDAS = conf => (conf.regime === "mei" ? "DAS MEI" : "DAS Simples Nacional");
+
 /* DAS estimado do mês passado e deste mês, como contas "a pagar" que só existem na projeção.
-   conf: { ligado, aliquota (%), dia (vencimento, padrão 20) }. */
+   conf: { ligado, regime ("simples" ou "mei"), aliquota (%), valorMei, dia (vencimento, padrão 20) }. */
 function impostoEstimado(itens, conf, hoje, med) {
-  if (!conf || !conf.ligado || !(conf.aliquota > 0)) return [];
+  if (!impostoPronto(conf)) return [];
   const out = [], atual = monthKey(hoje);
   for (const mk of [monthKey(addMonths(atual + "-01", -1)), atual]) {
     const mesVenc = monthKey(addMonths(mk + "-01", 1));
     const venc = mesVenc + "-" + String(Math.min(conf.dia || 20, 28)).padStart(2, "0");
     if (venc < hoje || dasLancado(itens, mesVenc)) continue;
     const fat = faturamentoMes(itens, mk, hoje, med);
-    const valor = arred(fat.total * conf.aliquota / 100);
+    const valor = valorImposto(conf, fat.total);
     if (valor <= 0) continue;
     out.push({ id: "das-" + mk, auto: true, tipo: "saida", status: "previsto", cat: "imposto", valor, data: venc,
-      desc: `DAS Simples Nacional (estimado) ${mk.slice(5, 7)}/${mk.slice(0, 4)}`, mesRef: mk, fat });
+      desc: `${nomeDAS(conf)} (estimado) ${mk.slice(5, 7)}/${mk.slice(0, 4)}`, mesRef: mk, fat });
   }
   return out;
+}
+
+/* Lançamentos para calcular o lucro: o imposto conta no mês em que se vendeu.
+   - O DAS pago dia 20 de janeiro é o imposto de dezembro: vai para o fim de dezembro.
+   - Mês sem DAS lançado ganha o DAS estimado (Simples: o que já entrou × alíquota; MEI: valor fixo).
+   Só para lucro e resultado; saldo e projeção continuam pelo dia em que o dinheiro sai. */
+function itensResultado(itens, conf, hoje, inicio) {
+  if (!impostoPronto(conf)) return itens;
+  const out = [], comReal = new Set();
+  for (const l of itens) {
+    if (!ehDAS(l)) { out.push(l); continue; }
+    const comp = monthKey(addMonths(monthKey(l.data) + "-01", -1));
+    comReal.add(comp);
+    out.push({ ...l, status: "realizado", data: endOfMonth(comp + "-01"), dataPagamento: l.data });
+  }
+  const atual = monthKey(hoje), primeiro = monthKey(inicio || hoje);
+  const meses = new Set(itens.filter(l => l.status === "realizado").map(l => monthKey(l.data)));
+  for (const mk of [...meses].sort()) {
+    if (mk < primeiro || mk > atual || comReal.has(mk)) continue;
+    const valor = valorImposto(conf, faturamentoMes(itens, mk, hoje, null).real);
+    if (valor <= 0) continue;
+    out.push({ id: "das-res-" + mk, auto: true, tipo: "saida", status: "realizado", cat: "imposto", valor,
+      data: mk === atual ? hoje : endOfMonth(mk + "-01"),
+      desc: `${nomeDAS(conf)} (estimado) ${mk.slice(5, 7)}/${mk.slice(0, 4)}` });
+  }
+  return out;
+}
+
+/* MEI: quanto já faturou no ano e quanto falta para o limite. */
+function limiteMei(itens, conf, hoje) {
+  const ano = hoje.slice(0, 4), limite = Number(conf.limiteMei) || 81000;
+  const fat = arred(itens.filter(l => l.status === "realizado" && baseImposto(l) && l.data.startsWith(ano)).reduce((a, l) => a + l.valor, 0));
+  return { fat, limite, pct: fat / limite };
 }

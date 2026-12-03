@@ -119,9 +119,9 @@ function roscaFormas(r) {
 
 function renderPainel() {
   const itens = allItens(), mk = monthKey(HOJE), meses = mesesAte(mk, 6);
-  const r = resumoMes(itens, mk), { ra, txt } = resumoComp(itens, mk);
+  const ir = paraResultado(itens), r = resumoMes(ir, mk), { ra, txt } = resumoComp(ir, mk);
   const saldo = saldoRealizado(itens, cfg, HOJE);
-  const rs = meses.map(m => resumoMes(itens, m));
+  const rs = meses.map(m => resumoMes(ir, m));
   const saldos = Array.from({ length: 30 }, (_, i) => saldoRealizado(itens, cfg, addDays(HOJE, i - 29)));
   const pct = r.entradas ? Math.round(r.margem / r.entradas * 100) : 0;
 

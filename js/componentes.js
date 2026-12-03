@@ -113,6 +113,8 @@ function resumoComp(itens, mk) {
 
 /* ---------- situação do caixa ---------- */
 const med = () => (cfg.projVendas === false ? null : mediaVendas(allItens(), HOJE));
+/* Lançamentos para lucro e resultado: imposto no mês da venda, com DAS estimado se faltar. */
+const paraResultado = itens => itensResultado(itens, cfg.imposto, HOJE, cfg.saldoData);
 /* Lançamentos + DAS estimado (só na projeção; não aparece em Lançamentos). Pode ser chamada duas vezes. */
 const comImposto = itens => (itens.some(l => l.auto) ? itens : itens.concat(impostoEstimado(itens, cfg.imposto, HOJE, med())));
 

@@ -3,7 +3,7 @@ function renderRes() {
   if (!cfg) return;
   if (!$("#resMes").value) $("#resMes").value = monthKey(HOJE);
   const mk = $("#resMes").value, itens = allItens(), ant = mesAnt(mk);
-  const r = resumoMes(itens, mk), { ra, txt } = resumoComp(itens, mk), mesInteiro = resumoMes(itens, ant);
+  const ir = paraResultado(itens), r = resumoMes(ir, mk), { ra, txt } = resumoComp(ir, mk), mesInteiro = resumoMes(ir, ant);
   const pct = r.entradas ? Math.round(r.margem / r.entradas * 100) : 0;
   $("#tilesRes").innerHTML =
     tile("Entradas", contar(r.entradas), `${delta(r.entradas, ra.entradas)} ${txt}${r.prevEntrada ? ` · ${fmt(r.prevEntrada)} a receber` : ""}`, "pos") +

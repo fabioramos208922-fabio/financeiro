@@ -119,7 +119,7 @@ function tabelaAno(meses, total) {
 
 /* ---------- tela ---------- */
 function renderRelatorios() {
-  const itens = allItens(), anos = anosComDados();
+  const itens = paraResultado(allItens()), anos = anosComDados();
   if (!anos.includes(anoRel)) anoRel = HOJE.slice(0, 4);
   const { meses, total } = resumoAno(itens, anoRel), visiveis = mesesVisiveis(meses, anoRel);
   if (!visiveis.some(m => m.mk === mesRel)) mesRel = null;
@@ -151,7 +151,7 @@ function renderRelatorios() {
 }
 
 function baixarExcel() {
-  const itens = allItens().filter(l => l.data.startsWith(anoRel)).sort((a, b) => a.data.localeCompare(b.data));
+  const itens = paraResultado(allItens()).filter(l => l.data.startsWith(anoRel)).sort((a, b) => a.data.localeCompare(b.data));
   const { meses } = resumoAno(itens, anoRel), porCategoria = [];
   for (const [tipo, nome, rotulos, campo] of [["entrada", "Entrada", FORMAS, "forma"], ["saida", "Saída", CATS, "cat"]]) {
     const feitos = itens.filter(l => l.status === "realizado" && l.tipo === tipo), tot = soma(feitos);

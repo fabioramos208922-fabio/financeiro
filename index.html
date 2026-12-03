@@ -255,14 +255,18 @@
       <div style="margin-top:14px"><button class="btn pri" id="cfSalvar">Salvar</button></div>
     </div>
     <div class="card" id="imCard">
-      <div class="card-h"><h2>Imposto (Simples Nacional)</h2><span class="sp"></span><span class="chip" id="imEstado"></span></div>
-      <p class="small muted" style="margin-top:0">O Caixa Certo calcula o DAS de cada mês pelo que entrou e coloca a conta na projeção, no dia do vencimento. É uma estimativa para planejar o caixa: o valor oficial é o da guia do seu contador ou do Portal do Simples.</p>
-      <label class="switch" for="imLigado"><input type="checkbox" id="imLigado"> <span>Calcular o DAS todo mês</span></label>
+      <div class="card-h"><h2>Imposto</h2><span class="sp"></span><span class="chip" id="imEstado"></span></div>
+      <p class="small muted" style="margin-top:0">O Caixa Certo calcula o DAS de cada mês, desconta do lucro do mês em que você vendeu e coloca a conta na projeção, no dia do vencimento. É uma estimativa para planejar: o valor oficial é o da guia (contador, Portal do Simples ou app MEI).</p>
+      <label class="switch" for="imLigado"><input type="checkbox" id="imLigado"> <span>Calcular o imposto todo mês</span></label>
       <div class="fg" style="margin-top:12px">
-        <div class="f"><label for="imAliq">Alíquota efetiva (%)</label><input type="text" id="imAliq" inputmode="decimal" placeholder="Ex.: 6,5" autocomplete="off"></div>
+        <div class="f"><label for="imRegime">Regime da empresa</label><select id="imRegime"><option value="simples">Simples Nacional</option><option value="mei">MEI</option></select></div>
+        <div class="f im-simples"><label for="imAliq">Alíquota efetiva (%)</label><input type="text" id="imAliq" inputmode="decimal" placeholder="Ex.: 6,5" autocomplete="off"></div>
+        <div class="f im-mei"><label for="imValorMei">Valor do DAS MEI por mês (R$)</label><input type="text" id="imValorMei" inputmode="decimal" placeholder="o valor da sua guia" autocomplete="off"></div>
+        <div class="f im-mei"><label for="imLimite">Limite de faturamento no ano (R$)</label><input type="text" id="imLimite" inputmode="decimal" autocomplete="off"></div>
         <div class="f"><label for="imDia">Vence no dia</label><input type="number" id="imDia" min="1" max="28" step="1"></div>
       </div>
-      <p class="small muted">A alíquota efetiva é a porcentagem que você paga de verdade sobre o faturamento (o contador sabe; no comércio costuma ficar entre 4% e 8%). Entra no cálculo tudo o que entrou no mês, menos "Outra entrada".</p>
+      <p class="small muted im-simples">A alíquota efetiva é a porcentagem que você paga de verdade sobre o faturamento (o contador sabe; no comércio costuma ficar entre 4% e 8%). Entra no cálculo tudo o que entrou no mês, menos "Outra entrada".</p>
+      <p class="small muted im-mei">No MEI o DAS é um valor fixo por mês, vendendo ou não: copie o valor da sua guia (muda todo ano com o salário mínimo). O limite de faturamento do MEI é de R$ 81.000 por ano; confira se mudou e, se abriu a empresa neste ano, o limite é proporcional aos meses.</p>
       <div style="margin-top:6px"><button class="btn pri" id="imSalvar">Salvar imposto</button></div>
       <div id="imResumo" style="margin-top:14px"></div>
     </div>
@@ -461,31 +465,31 @@
 <script src="js/dominio/classificacao.js?v=1f19aa3e"></script>
 <script src="js/dominio/demo.js?v=6d301012"></script>
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
-<script src="js/dominio/gestao.js?v=8789a860"></script>
+<script src="js/dominio/gestao.js?v=7340c4a1"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
 <script src="js/util.js?v=2afab847"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/nuvem-config.js?v=bdd4460c"></script>
 <script src="js/estado.js?v=c5de6a87"></script>
 <script src="js/animacao.js?v=f77a4f3a"></script>
-<script src="js/componentes.js?v=bf8389da"></script>
+<script src="js/componentes.js?v=62204d2f"></script>
 <script src="js/graficos.js?v=76b4d0d4"></script>
 <script src="js/conta.js?v=f039cbe5"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/vidro-site.js?v=db07f6f1"></script>
-<script src="js/telas/hoje.js?v=61502144"></script>
-<script src="js/telas/painel.js?v=df971def"></script>
+<script src="js/telas/hoje.js?v=50206fd4"></script>
+<script src="js/telas/painel.js?v=98aede6e"></script>
 <script src="js/telas/projecao.js?v=3ed4121b"></script>
 <script src="js/telas/personalizadas.js?v=2f97867c"></script>
 <script src="js/telas/lancamentos.js?v=2e49bbbc"></script>
-<script src="js/telas/resultado.js?v=0435c69b"></script>
+<script src="js/telas/resultado.js?v=7aab943b"></script>
 <script src="js/telas/configuracoes.js?v=4ed8e556"></script>
 <script src="js/telas/extrato.js?v=25b47f9a"></script>
 <script src="js/telas/contatos.js?v=7ccf6679"></script>
 <script src="js/telas/cobranca.js?v=fc1c16d3"></script>
-<script src="js/telas/imposto.js?v=6d629356"></script>
-<script src="js/telas/metas.js?v=d69e51af"></script>
-<script src="js/telas/relatorios.js?v=f1404feb"></script>
+<script src="js/telas/imposto.js?v=b2fd2f88"></script>
+<script src="js/telas/metas.js?v=bda3cfc1"></script>
+<script src="js/telas/relatorios.js?v=85dc58ca"></script>
 <script src="js/app.js?v=2a003224"></script>
 </body>
 </html>
