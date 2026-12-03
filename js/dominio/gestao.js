@@ -47,7 +47,7 @@ function gerarRepeticoes(codigo, data, valor) {
 /* Separa um previsto em parte paga e restante. */
 function dividirBaixa(l, valor, hoje, novoId) {
   return {
-    feito: { ...l, id: novoId, valor: arred(valor), status: "realizado", data: hoje },
+    feito: { ...l, id: novoId, valor: arred(valor), status: "realizado", data: hoje, baixa: true },
     resto: { ...l, valor: arred(l.valor - valor) },
   };
 }

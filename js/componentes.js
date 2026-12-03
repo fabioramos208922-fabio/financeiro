@@ -124,6 +124,18 @@ function alerta(tipo, icone, titulo, html) {
   return `<div class="alert ${tipo}"><span class="ic">${icone}</span><div><b class="t">${titulo}</b>${html}</div></div>`;
 }
 
+/* O que clientes deviam e não pagaram: fica fora da conta, mas aparece aqui. */
+function atrasadosHTML(itens, fim) {
+  const atr = atrasadosReceber(itens, HOJE);
+  if (!atr.length) return "";
+  const total = soma(atr), semEles = analisa(serie(itens, cfg, HOJE, HOJE, fim, med())).fim.v;
+  return alerta("info", "$", `${fmt(total)} atrasados ficaram fora da conta.`,
+    `${atr.length > 1 ? `São ${atr.length} valores a receber que já venceram e não foram pagos. Como podem não entrar, a projeção não conta com eles.`
+      : "É um valor a receber que já venceu e não foi pago. Como pode não entrar, a projeção não conta com ele."}
+    Se receber tudo, o caixa termina com <b class="num">${fmt(semEles + total)}</b>.
+    <div class="acts"><button class="btn sm" data-goto="contatos">Ver quem deve</button></div>`);
+}
+
 function alertaHTML(itens, fim) {
   const { a, estado } = situacao(itens, fim);
   const ate = fim === endOfMonth(HOJE) ? "até o fim do mês" : "até " + dLong(fim);

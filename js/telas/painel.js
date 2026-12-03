@@ -34,11 +34,11 @@ function saudeDoCaixa(itens, saldo, r) {
   const proj = situacao(itens, addDays(HOJE, 30)).estado;
   const partes = [
     { nome: "Fôlego do caixa", pts: folego === null ? 20 : Math.min(40, folego / 60 * 40), max: 40,
-      txt: folego === null ? "sem saídas recentes" : folego + " dias" },
+      txt: folego === null ? "sem saídas lançadas em 90 dias" : folego + " dias" },
     { nome: "Margem de contribuição", pts: Math.max(0, Math.min(30, margem / 0.4 * 30)), max: 30,
-      txt: Math.round(margem * 100) + "%" },
+      txt: r.entradas ? Math.round(margem * 100) + "%" : "sem entradas no mês" },
     { nome: "Resultado do mês", pts: r.resultado > 0 ? 15 : r.resultado === 0 ? 7 : 0, max: 15,
-      txt: r.resultado >= 0 ? "lucro" : "prejuízo" },
+      txt: r.resultado > 0 ? "lucro" : r.resultado < 0 ? "prejuízo" : "zerado, sem movimento" },
     { nome: "Próximos 30 dias", pts: { ok: 15, warn: 7, bad: 0 }[proj], max: 15,
       txt: { ok: "sem aperto", warn: "fica apertado", bad: "vai faltar" }[proj] },
   ];

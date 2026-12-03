@@ -81,7 +81,7 @@ function findItem(id) { return allItens().find(x => x.id === id); }
 
 function darBaixa(l, extra) {
   removeItem(l.id);
-  saveItem({ ...l, status: "realizado", ...extra });
+  saveItem({ ...l, status: "realizado", baixa: true, ...extra });
 }
 
 /* ---------- demonstração ---------- */

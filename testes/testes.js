@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -200,4 +200,34 @@ test("cobrança automática: quem recebe hoje e o texto", async () => {
   eq(partes.length, 5);
   assert(partes.every(p => !/[\n\t]/.test(p)));
   eq(r.hojeBrasil(new Date("2026-12-10T02:00:00Z")), "2026-12-09");      // 23h em Brasília ainda é dia 9
+});
+
+test("projeção: atrasados a receber ficam fora, a pagar vencido conta hoje", () => {
+  const cfg = { saldoInicial: 1000, saldoData: "2026-11-01" }, hoje = "2026-12-03";
+  const itens = [
+    { tipo: "entrada", status: "previsto", valor: 500, data: "2026-11-20" },   // cliente atrasado
+    { tipo: "saida", status: "previsto", valor: 200, data: "2026-11-25" },     // conta vencida, ainda devo
+    { tipo: "entrada", status: "previsto", valor: 300, data: "2026-12-05" },   // a receber no prazo
+  ];
+  const s = d.serie(itens, cfg, hoje, hoje, "2026-12-06", null);
+  eq(s.map(p => p.v), [800, 800, 1100, 1100]);
+  eq(d.atrasadosReceber(itens, hoje).length, 1);
+});
+
+test("média de vendas: semanas reais e sem recebimento de fiado", () => {
+  const hoje = "2026-12-03", it = [];
+  for (let i = 1; i <= 7; i++) it.push({ tipo: "entrada", status: "realizado", valor: 700, forma: "pix", data: d.addMonths("2026-11-26", 0).slice(0, 8) + String(25 + i).padStart(2, "0") });
+  // dias 26/11 a 02/12: monta as datas certas
+  it.forEach((l, i) => { l.data = new Date(Date.UTC(2026, 10, 26 + i)).toISOString().slice(0, 10); });
+  eq(d.mediaVendas(it, hoje), [700, 700, 700, 700, 700, 700, 700]);
+  // fiado recebido em Pix (com cliente ou baixa de previsto) não entra
+  it.push({ tipo: "entrada", status: "realizado", valor: 900, forma: "pix", data: "2026-12-01", contatoId: "x" });
+  it.push({ tipo: "entrada", status: "realizado", valor: 900, forma: "dinheiro", data: "2026-12-02", baixa: true });
+  eq(d.mediaVendas(it, hoje), [700, 700, 700, 700, 700, 700, 700]);
+  // só 2 dias de histórico: os dias da semana que ainda não aconteceram usam a média geral
+  const curto = [{ tipo: "entrada", status: "realizado", valor: 100, forma: "pix", data: "2026-12-01" },
+                 { tipo: "entrada", status: "realizado", valor: 300, forma: "pix", data: "2026-12-02" }];
+  const m = d.mediaVendas(curto, hoje);
+  eq([m[2], m[3], m[0]], [100, 300, 200]);   // ter, qua, e domingo = média geral
+  eq(d.mediaVendas([], hoje), [0, 0, 0, 0, 0, 0, 0]);
 });
