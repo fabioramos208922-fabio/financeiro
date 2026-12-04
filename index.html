@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1257ff">
-<title>Caixa Certo</title>
+<title>Ankorix · Sistema financeiro</title>
+<link rel="icon" type="image/svg+xml" href="css/ankorix.svg?v=11c70cd5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,14 +18,14 @@
 <link rel="stylesheet" href="css/conta.css?v=0f7db919">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
 <link rel="stylesheet" href="css/vidro-site.css?v=ff30121e">
-<link rel="stylesheet" href="css/tema-ouro.css?v=4f21d4c7">
+<link rel="stylesheet" href="css/tema-ouro.css?v=879e60f2">
 </head>
 <body>
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1257ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg></span>
-      <h1>Caixa Certo</h1>
+      <img class="logo" src="css/ankorix.svg?v=11c70cd5" alt="" width="52" height="44">
+      <h1 class="marca-nome">Ankor<span>ix</span></h1>
       <span class="biz" id="bizName"></span>
       <span class="sp"></span>
       <span class="status" id="syncStatus">Carregando…</span>
@@ -257,7 +258,7 @@
     </div>
     <div class="card" id="imCard">
       <div class="card-h"><h2>Imposto</h2><span class="sp"></span><span class="chip" id="imEstado"></span></div>
-      <p class="small muted" style="margin-top:0">O Caixa Certo calcula o DAS de cada mês, desconta do lucro do mês em que você vendeu e coloca a conta na projeção, no dia do vencimento. É uma estimativa para planejar: o valor oficial é o da guia (contador, Portal do Simples ou app MEI).</p>
+      <p class="small muted" style="margin-top:0">O Ankorix calcula o DAS de cada mês, desconta do lucro do mês em que você vendeu e coloca a conta na projeção, no dia do vencimento. É uma estimativa para planejar: o valor oficial é o da guia (contador, Portal do Simples ou app MEI).</p>
       <label class="switch" for="imLigado"><input type="checkbox" id="imLigado"> <span>Calcular o imposto todo mês</span></label>
       <div class="fg" style="margin-top:12px">
         <div class="f"><label for="imRegime">Regime da empresa</label><select id="imRegime"><option value="simples">Simples Nacional</option><option value="mei">MEI</option></select></div>
@@ -273,7 +274,7 @@
     </div>
     <div class="card" id="cbCard">
       <div class="card-h"><h2>Cobrança automática no WhatsApp</h2><span class="sp"></span><span class="chip" id="cbEstado"></span></div>
-      <p class="small muted" style="margin-top:0">Todo dia às 9h o Caixa Certo manda sozinho a mensagem de cobrança para os clientes com valor a receber e WhatsApp cadastrado. Funciona mesmo com o site fechado.</p>
+      <p class="small muted" style="margin-top:0">Todo dia às 9h o Ankorix manda sozinho a mensagem de cobrança para os clientes com valor a receber e WhatsApp cadastrado. Funciona mesmo com o site fechado.</p>
       <div class="alert info" id="cbAviso" hidden></div>
       <label class="switch" for="cbLigado"><input type="checkbox" id="cbLigado"> <span>Ligar a cobrança automática</span></label>
       <div class="fg" style="margin-top:12px">
@@ -408,7 +409,7 @@
     <div class="lg-camada lg-camada-cartao" data-vidro="32,56,72,0,0.4,0.92" aria-hidden="true"></div>
     <form class="lg-form" id="fmLogin" novalidate>
       <header class="lg-topo">
-        <span class="lg-marca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/></svg>Caixa Certo</span>
+        <span class="lg-marca"><img src="css/ankorix.svg?v=11c70cd5" alt="" width="96" height="80"><span class="marca-nome">Ankor<span>ix</span></span><small>Sistema financeiro</small></span>
         <h2 id="lgTitulo">Entrar</h2>
         <p id="lgTexto"></p>
       </header>
@@ -466,7 +467,7 @@
 <script src="js/dominio/classificacao.js?v=1f19aa3e"></script>
 <script src="js/dominio/demo.js?v=6d301012"></script>
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
-<script src="js/dominio/gestao.js?v=7340c4a1"></script>
+<script src="js/dominio/gestao.js?v=a0afe0c5"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
 <script src="js/util.js?v=2afab847"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -484,13 +485,13 @@
 <script src="js/telas/personalizadas.js?v=2f97867c"></script>
 <script src="js/telas/lancamentos.js?v=2e49bbbc"></script>
 <script src="js/telas/resultado.js?v=7aab943b"></script>
-<script src="js/telas/configuracoes.js?v=4ed8e556"></script>
+<script src="js/telas/configuracoes.js?v=c8aa507e"></script>
 <script src="js/telas/extrato.js?v=25b47f9a"></script>
 <script src="js/telas/contatos.js?v=7ccf6679"></script>
 <script src="js/telas/cobranca.js?v=fc1c16d3"></script>
 <script src="js/telas/imposto.js?v=b2fd2f88"></script>
 <script src="js/telas/metas.js?v=bda3cfc1"></script>
-<script src="js/telas/relatorios.js?v=85dc58ca"></script>
+<script src="js/telas/relatorios.js?v=a89af16e"></script>
 <script src="js/app.js?v=2a003224"></script>
 </body>
 </html>

@@ -134,60 +134,54 @@ for (let i = 1; i <= 30; i++) fios2 += `<path d="${curva(FAIXA, i * 4)}" stroke-
 let fios3 = "";
 for (let i = 1; i <= 22; i++) fios3 += `<path d="${curva(FAIXA_BAIXA, -i * 4)}" stroke-opacity="${(i % 6 === 0 ? 0.3 : 0.08).toFixed(2)}"/>`;
 
-/* ---------- logotipo "A" (como na imagem) ----------
-   Topo reto largo, perna esquerda fina, perna direita grossa, sem trava:
-   no lugar da trava passa uma faixa curva que sobe para a direita.
-   Medidas em pixels da imagem, centro do A em 0,0 (altura 266). */
-const A_CORPO = "M-62 -133 L44 -133 L182 133 L112 133 L-8 -62 L-138 88 L-194 88 Z";
-const A_ESQ = "M-62 -133 L-30 -133 L-8 -62 L-138 88 L-194 88 Z";
-const A_TOPO = "M-62 -133 L44 -133 L52 -117 L-52 -117 Z";
-const A_FAIXA = "M212 -74 C 140 20, -10 132, -200 136 C -262 137, -276 112, -232 96 C -252 114, -236 124, -196 122 C -30 116, 110 26, 212 -74 Z";
-const letraA = (s, faixa = true, sombra = "#1e1102") =>
-  `<g transform="scale(${s})">`
-  + `<path d="${A_CORPO}" fill="${sombra}" transform="translate(7 9)" opacity=".8"/>`
-  + `<path d="${A_CORPO}" fill="url(#ouroA)"/><path d="${A_ESQ}" fill="#3a2104" opacity=".35"/><path d="${A_TOPO}" fill="#fff3c8" opacity=".45"/>`
-  + (faixa ? `<path d="${A_FAIXA}" fill="url(#ouroA)"/>` : "") + `</g>`;
+/* ---------- logo Ankorix ----------
+   A com a perna esquerda dourada e a direita preta, três barras subindo por dentro
+   e um anel dourado em volta. Desenhada numa caixa de 120 x 100.
+   A mesma função gera css/ankorix.svg (logo do app) e o A do fundo, das moedas e do cartão. */
+const M_ESQ = "M50 7 Q59 3 67 7 L35 91 L11 91 Z";
+const M_DIR = "M57 7 L71 7 L109 91 L85 91 Z";
+const M_BARRAS = [[44, 82, 7, 9], [54, 75, 7, 16], [64, 66, 7, 25]];
+const M_ANEL = 'transform="rotate(-20 60 54)"';
+const DEFS_MARCA = `
+  <linearGradient id="mOuro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".3" stop-color="#f7c255"/><stop offset=".65" stop-color="#d08a20"/><stop offset="1" stop-color="#f6c45f"/></linearGradient>
+  <linearGradient id="mEscuro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a5a"/><stop offset=".25" stop-color="#2a2a2a"/><stop offset="1" stop-color="#060606"/></linearGradient>
+  <linearGradient id="mAnel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c27a18"/><stop offset=".4" stop-color="#ffe6a3"/><stop offset=".7" stop-color="#f2b544"/><stop offset="1" stop-color="#fff6d8"/></linearGradient>`;
+/* anel: metade de trás antes das pernas, metade da frente depois */
+const marca = (comAnel = true, sombra = true) => {
+  const tras = comAnel ? `<g ${M_ANEL}><path d="M6 54 A54 15 0 0 1 114 54" fill="none" stroke="url(#mAnel)" stroke-width="3" stroke-opacity=".8"/></g>` : "";
+  const frente = comAnel ? `<g ${M_ANEL}><path d="M6 54 A54 15 0 0 0 114 54" fill="none" stroke="url(#mAnel)" stroke-width="5.5" stroke-linecap="round"/>`
+    + `<path d="M14 58 A54 15 0 0 0 108 58" fill="none" stroke="#fffaf0" stroke-width="1" stroke-opacity=".7"/></g>` : "";
+  return tras
+    + (sombra ? `<g transform="translate(2 2.5)" fill="#000" opacity=".55"><path d="${M_DIR}"/><path d="${M_ESQ}"/></g>` : "")
+    + `<path d="${M_DIR}" fill="url(#mEscuro)" stroke="#8a8a8a" stroke-width=".6" stroke-opacity=".6"/>`
+    + `<path d="${M_ESQ}" fill="url(#mOuro)" stroke="#fff3c8" stroke-width=".6" stroke-opacity=".7"/>`
+    + M_BARRAS.map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="url(#mOuro)"/>`).join("")
+    + frente;
+};
+/* a marca centrada em 0,0 com altura s*100 (para moedas, cartão e fundo) */
+const letraA = (s, comAnel = true) => `<g transform="scale(${s / 100}) translate(-60 -50)">${marca(comAnel)}</g>`;
 
-/* A grande da direita: relevo (lateral escura), face polida com reflexo,
-   contorno fino claro e a faixa curva com luz correndo e estrelinhas */
+/* A grande da direita: brilho atrás, a marca grande e estrelinhas no anel */
 const estrela = (x, y, R, op = 1) =>
   `<path d="M${f(x)} ${f(y - R)} Q${f(x)} ${f(y)} ${f(x + R)} ${f(y)} Q${f(x)} ${f(y)} ${f(x)} ${f(y + R)} Q${f(x)} ${f(y)} ${f(x - R)} ${f(y)} Q${f(x)} ${f(y)} ${f(x)} ${f(y - R)}Z" fill="#fffaf0" opacity="${op}"/>`;
-const bezier = (t, a, b, c, d) => {
-  const u = 1 - t;
-  return [0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
-};
-const FAIXA_A = [[212, -74], [140, 20], [-10, 132], [-200, 136]];
 const emblemaA = () => {
-  let relevo = "";
-  for (let i = 14; i >= 1; i--) relevo += `<path d="${A_CORPO}" transform="translate(${f(i * 0.7)} ${f(i * 0.9)})" fill="${i > 10 ? "#1c0f01" : "#5a3507"}"/>`;
-  let relevoFaixa = "";
-  for (let i = 8; i >= 1; i--) relevoFaixa += `<path d="${A_FAIXA}" transform="translate(${f(i * 0.6)} ${f(i * 0.8)})" fill="#4a2a05"/>`;
+  const s = 3.4, rot = -20 * Math.PI / 180;
+  // pontos do anel da frente, já girado e escalado
+  const ponto = a => {
+    const x = 54 * Math.cos(a), y = 15 * Math.sin(a);
+    return [s * (x * Math.cos(rot) - y * Math.sin(rot)), s * (x * Math.sin(rot) + y * Math.cos(rot) + 4)];
+  };
   let estrelas = "";
-  for (const [t, R, op] of [[0.18, 10, 0.9], [0.42, 7, 0.75], [0.63, 12, 0.95], [0.85, 6, 0.6]]) {
-    const [x, y] = bezier(t, ...FAIXA_A);
+  for (const [a, R, op] of [[0.35, 9, 0.8], [1.2, 12, 0.95], [2.2, 8, 0.7]]) {
+    const [x, y] = ponto(a);
     estrelas += `<circle cx="${f(x)}" cy="${f(y)}" r="${R * 2.4}" fill="url(#brilho)" opacity=".8"/>` + estrela(x, y, R, op);
   }
+  const [px, py] = ponto(0);
   return `
-  <path d="${A_CORPO}" fill="#ff9d1c" opacity=".45" filter="url(#desfoqueForte)"/>
-  ${relevo}
-  <path d="${A_CORPO}" fill="url(#ouroA2)"/>
-  <path d="${A_ESQ}" fill="#5a3205" opacity=".38"/>
-  <g clip-path="url(#recorteA)">
-    <path d="M-40 -160 L40 -160 L-120 160 L-200 160Z" fill="url(#raioLuz)" transform="translate(150 0)"/>
-    <path d="M-10 -160 L10 -160 L-150 160 L-170 160Z" fill="#fffbe8" opacity=".22" transform="translate(205 0)"/>
-  </g>
-  <path d="${A_TOPO}" fill="#fff6d6" opacity=".6"/>
-  <path d="${A_CORPO}" fill="none" stroke="#fff2c4" stroke-width="1.6" stroke-opacity=".75" stroke-linejoin="round"/>
-  ${relevoFaixa}
-  <path d="${A_FAIXA}" fill="url(#ouroFaixa)"/>
-  <path d="M212 -74 C 140 20, -10 132, -200 136" fill="none" stroke="#fff6d8" stroke-width="2.2" stroke-linecap="round" filter="url(#luz)"/>
-  <path d="${A_FAIXA}" fill="none" stroke="#fff2c4" stroke-width="1" stroke-opacity=".6"/>
+  <g transform="scale(${s}) translate(-60 -50)" opacity=".55" filter="url(#desfoqueForte)"><path d="${M_ESQ}" fill="#ff9d1c"/></g>
+  <g transform="scale(${s}) translate(-60 -50)" filter="url(#luz)">${marca()}</g>
   ${estrelas}
-  <circle cx="212" cy="-74" r="60" fill="url(#brilho)"/>
-  ${estrela(212, -74, 34)}${estrela(212, -74, 14)}
-  <circle cx="212" cy="-74" r="5" fill="#fff"/>
-  <circle cx="-215" cy="130" r="55" fill="url(#brilho)" opacity=".85"/>
-  ${estrela(-215, 130, 18, .9)}`;
+  <circle cx="${f(px)}" cy="${f(py)}" r="55" fill="url(#brilho)"/>${estrela(px, py, 30)}${estrela(px, py, 12)}`;
 };
 
 /* ---------- moedas ---------- */
@@ -208,7 +202,7 @@ const moeda = (x, y, r, inclina, gira) => {
     <ellipse rx="${e(0.83)}" ry="${ey(0.83)}" fill="url(#campoMoeda)"/>
     <ellipse rx="${e(0.83)}" ry="${ey(0.83)}" fill="none" stroke="#2a1803" stroke-width="${f(Math.max(1, r * 0.03))}" stroke-opacity=".8"/>
     <ellipse rx="${e(0.95)}" ry="${ey(0.95)}" fill="none" stroke="#fff0c0" stroke-width="1" stroke-opacity=".5"/>
-    <g transform="scale(1 ${inclina}) rotate(${-gira * 0.4})">${letraA(r / 330, true, "#120900")}</g>
+    <g transform="scale(1 ${inclina}) rotate(${-gira * 0.4})">${letraA(r * 1.15, false)}</g>
     <ellipse rx="${r}" ry="${ry}" fill="url(#reflexo)"/>
   </g>`;
 };
@@ -234,7 +228,7 @@ for (let i = 0; i < 60; i++) {
 }
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">
-<!-- Fundo do login do Caixa Certo: preto e dourado, todo em vetor. Gerado por testes/gerar-fundo-login.js -->
+<!-- Fundo do Ankorix: preto e dourado, todo em vetor. Gerado por testes/gerar-fundo-login.js -->
 <defs>
   <radialGradient id="ceu" cx=".5" cy=".38" r=".85"><stop offset="0" stop-color="#0f0a03"/><stop offset=".55" stop-color="#080502"/><stop offset="1" stop-color="#000"/></radialGradient>
   <radialGradient id="brilho"><stop offset="0" stop-color="#ffd27a" stop-opacity="1"/><stop offset=".35" stop-color="#f5a623" stop-opacity=".55"/><stop offset="1" stop-color="#f5a623" stop-opacity="0"/></radialGradient>
@@ -256,9 +250,9 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" pre
   <filter id="luz" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="luzForte" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <filter id="sombraMoeda" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".7"/><feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ffb43c" flood-opacity=".35"/></filter>
+${DEFS_MARCA}
   <filter id="desfoque"><feGaussianBlur stdDeviation="3"/></filter>
   <filter id="desfoqueForte" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
-  <clipPath id="recorteA"><path d="${A_CORPO}"/></clipPath>
   <linearGradient id="ouroA2" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff3c0"/><stop offset=".22" stop-color="#f7c255"/><stop offset=".5" stop-color="#d58b22"/><stop offset=".75" stop-color="#9c5a0d"/><stop offset="1" stop-color="#f0b448"/></linearGradient>
   <linearGradient id="raioLuz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff8e0" stop-opacity="0"/><stop offset=".5" stop-color="#fff8e0" stop-opacity=".45"/><stop offset="1" stop-color="#fff8e0" stop-opacity="0"/></linearGradient>
   <linearGradient id="ouroFaixa" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8a4f0a"/><stop offset=".45" stop-color="#e9a43a"/><stop offset=".85" stop-color="#ffe2a0"/><stop offset="1" stop-color="#fffaf0"/></linearGradient>
@@ -302,7 +296,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" pre
   <g transform="translate(150 83)" fill="none" stroke="#e9b04e" stroke-width="3" stroke-linecap="round">
     <path d="M0 -10a14 14 0 0 1 0 20"/><path d="M9 -17a24 24 0 0 1 0 34"/><path d="M18 -24a34 34 0 0 1 0 48"/>
   </g>
-  <g transform="translate(330 140)">${letraA(0.2, true, "#000")}</g>
+  <g transform="translate(335 140)">${letraA(62)}</g>
 </g>
 
 <!-- ondas douradas -->
@@ -340,4 +334,8 @@ ${moeda(1590, 862, 140, 0.92, -24)}
 </svg>
 `;
 fs.writeFileSync(path.join(__dirname, "..", "css", "fundo-login.svg"), svg);
+const logo = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100"><!-- Logo do Ankorix. Gerada por testes/gerar-fundo-login.js -->
+<defs>${DEFS_MARCA}</defs>${marca()}</svg>
+`;
+fs.writeFileSync(path.join(__dirname, "..", "css", "ankorix.svg"), logo);
 console.log("css/fundo-login.svg", (svg.length / 1024).toFixed(0) + " KB");

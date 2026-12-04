@@ -1,4 +1,4 @@
--- Caixa Certo: cobrança automática no WhatsApp.
+-- Ankorix: cobrança automática no WhatsApp.
 -- Rode depois do tabela.sql: SQL Editor > New query > cole tudo > troque as 2 linhas marcadas > Run.
 -- Passo a passo completo em supabase/LEIA-ME.md.
 

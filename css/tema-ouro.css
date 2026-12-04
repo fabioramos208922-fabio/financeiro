@@ -1,3 +1,6 @@
+/* nome Ankorix: "Ankor" prateado e "ix" dourado, como na logo */
+.marca-nome{font-family:var(--display);font-weight:800;letter-spacing:-.01em}
+.marca-nome span{color:#c27a18}
 /* Tema preto e dourado do app inteiro, combinando com o login (css/fundo-login.svg).
    Carrega por último e só muda as cores; na impressão continua tudo claro. */
 @media screen{
@@ -24,8 +27,7 @@
   /* barra lateral */
   .top{background:linear-gradient(185deg,rgb(24 18 8/.94),rgb(6 5 3/.96))!important;color:var(--hdr-ink);
     border-right:1px solid rgb(255 210 130/.22)!important;box-shadow:inset -1px 0 0 rgb(255 217 138/.08),14px 0 40px -22px #000!important}
-  .logo{background:var(--ouro-grad);box-shadow:0 0 26px rgb(242 181 68/.45)}
-  .logo svg{stroke:#1c1203}
+  .logo{width:52px;height:44px;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 0 10px rgb(242 181 68/.35))}
   .tab{color:var(--hdr-muted)}
   .tab:hover{color:var(--ouro-claro);background:rgb(242 181 68/.08)!important}
   .tab[aria-selected="true"]{color:var(--ouro-claro);background:rgb(242 181 68/.14)!important;box-shadow:inset 0 0 0 1px rgb(255 210 130/.2)!important}
@@ -114,7 +116,19 @@
   .mes-col:hover .faixa{fill:rgb(242 181 68/.06)}
   .mes-col.sel .faixa{fill:rgb(242 181 68/.1)}
 
+  .marca-nome{background:linear-gradient(180deg,#ffffff,#d9d9d9 45%,#8f8f8f 55%,#e8e8e8);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .marca-nome span{background:linear-gradient(180deg,#fff0b8,#f2b544 50%,#b8741a 60%,#ffd98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand h1.marca-nome{font-size:1.5rem}
+  /* login: logo grande em cima, nome e "Sistema financeiro" espaçado */
+  #telaLogin .lg-marca{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:18px;color:var(--ouro)}
+  #telaLogin .lg-marca img{width:96px;height:80px;filter:drop-shadow(0 0 18px rgb(242 181 68/.45))}
+  #telaLogin .lg-marca .marca-nome{font-size:2rem;line-height:1.1;margin-top:6px}
+  #telaLogin .lg-marca small{font-family:var(--body);font-weight:600;font-size:.68rem;letter-spacing:.42em;text-transform:uppercase;color:#d8cfc0;padding-left:.42em}
+  #telaLogin .lg-topo h2{font-size:22px}
+
   @media (max-width:900px){
+    .logo{width:44px;height:38px}
+    .brand h1.marca-nome{font-size:1.25rem}
     .top{border-right:0!important;border-bottom:1px solid rgb(255 210 130/.22)!important}
     .tabs{background:linear-gradient(150deg,rgb(255 220 150/.08),transparent 50%),rgb(14 10 4/.92)!important;border:1px solid rgb(255 210 130/.25)!important;
       box-shadow:inset 1px 1px 0 rgb(255 230 170/.15),0 14px 34px -14px #000!important}

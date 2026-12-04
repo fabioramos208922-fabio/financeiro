@@ -164,7 +164,7 @@ function baixarExcel() {
     meses: meses.map(m => ({ ...m, nome: maiuscula(mesNome(m.mk)), entradas: arred(m.entradas), variaveis: arred(m.variaveis), fixas: arred(m.fixas), retirada: arred(m.retirada) })),
     lancamentos: itens.map(l => [l.data, l.desc || "", nomeContato(l), ehEntrada(l) ? "Entrada" : "Saída", rotulo(l), l.status === "previsto" ? "Previsto" : "Feito", signed(l)]),
   });
-  baixarArquivo(`caixa-certo-${anoRel}.xlsx`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  baixarArquivo(`ankorix-${anoRel}.xlsx`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   toast("Planilha baixada");
 }
 
