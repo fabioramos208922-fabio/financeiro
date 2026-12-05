@@ -34,7 +34,11 @@ function render() {
 /* ---------- abas ---------- */
 const TABS = $$(".tab").map(b => b.dataset.tab);
 
+/* Aba escondida (como a Admin para quem não é admin) não abre nem pelo endereço (#admin), nem pelo teclado. */
+const abaLiberada = t => { const b = $("#t-" + t); return Boolean(b) && !b.hidden; };
+
 function showTab(t) {
+  if (!abaLiberada(t)) t = TABS[0];
   $$(".tab").forEach(b => {
     const ativa = b.dataset.tab === t;
     b.setAttribute("aria-selected", ativa);
@@ -55,7 +59,8 @@ $$(".tab").forEach(b => { b.onclick = () => showTab(b.dataset.tab); });
 $(".tabs").addEventListener("keydown", e => {
   const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (!passo || !e.target.dataset.tab) return;
-  const t = TABS[(TABS.indexOf(e.target.dataset.tab) + passo + TABS.length) % TABS.length];
+  const abertas = TABS.filter(abaLiberada);
+  const t = abertas[(abertas.indexOf(e.target.dataset.tab) + passo + abertas.length) % abertas.length];
   showTab(t);
   $("#t-" + t).focus();
 });
