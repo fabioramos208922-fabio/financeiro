@@ -1,0 +1,10 @@
+[Unit]
+Description=Roda o backup do Ankorix todo dia às 3h
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

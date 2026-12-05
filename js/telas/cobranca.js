@@ -62,6 +62,7 @@ function desenharPrevia(r) {
 }
 
 async function carregarEnvios() {
+  if (!sb) { $("#cbEnvios").innerHTML = vazio("O envio automático pelo WhatsApp ainda está sendo levado para o servidor novo."); return; }
   const { data, error } = await sb.from("cobrancas_enviadas")
     .select("contato_nome,dia,motivo,total,status,erro").order("criado", { ascending: false }).limit(10);
   if (error) { $("#cbEnvios").innerHTML = vazio("A tabela de envios ainda não existe. Rode o supabase/cobranca.sql."); return; }
@@ -90,6 +91,7 @@ $("#cbSalvar").onclick = () => {
 $("#cbTestar").onclick = async () => {
   const tel = $("#cbTesteTel").value.trim();
   if (!telefoneWhats(tel)) { toast("Telefone com DDD, por exemplo (75) 99999-0000"); return; }
+  if (!sb) { toast("O envio pelo WhatsApp ainda está sendo levado para o servidor novo."); return; }
   const b = $("#cbTestar");
   b.disabled = true;
   try {

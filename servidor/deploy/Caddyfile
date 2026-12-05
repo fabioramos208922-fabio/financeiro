@@ -1,0 +1,33 @@
+# Container "web" do Ankorix: entrega o site e passa /api para o servidor.
+# O HTTPS fica no Caddy de borda do CRM (mesma VPS), que repassa o domínio do Ankorix para cá.
+{
+	auto_https off
+	admin off
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; form-action 'self' https://www.mercadopago.com.br; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		-Server
+	}
+
+	@api path /api/* /healthz /readyz
+	reverse_proxy @api app:3100
+
+	# o site muda a cada versão (?v=hash); index.html nunca fica em cache
+	@index path / /index.html
+	header @index Cache-Control "no-cache"
+
+	root * /srv
+	file_server
+}

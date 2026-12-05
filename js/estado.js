@@ -16,7 +16,7 @@ function setSync(s) { $("#syncStatus").textContent = s; }
 function persist(id) {
   if (demo) return;
   // assinatura vencida: só leitura (o banco também recusa a gravação)
-  if (somenteLeitura) { toast("Sua assinatura venceu: essa mudança não foi salva. Assine para voltar a lançar."); return; }
+  if (somenteLeitura) { toast(papelConta === "somente_leitura" ? "Seu acesso é só de leitura: essa mudança não foi salva." : "Sua assinatura venceu: essa mudança não foi salva. Assine para voltar a lançar."); return; }
   dirty.add(id);
   versoes[id] = (versoes[id] || 0) + 1;
   clearTimeout(timers[id]);

@@ -1,0 +1,9 @@
+[Unit]
+Description=Backup diário criptografado do banco do Ankorix
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/ankorix/servidor
+ExecStart=/usr/bin/docker compose --env-file .env.producao --profile backup run --rm backup

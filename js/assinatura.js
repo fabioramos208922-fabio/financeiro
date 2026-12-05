@@ -1,10 +1,21 @@
 /* Assinatura no app: selo do teste grátis, janela de planos, modo só leitura e painel admin.
-   Só vale com login (Supabase). Sem a tabela assinaturas no banco, nada aqui trava o app. */
-let assinatura, ehAdmin = false, somenteLeitura = false, adminLinhas = null;
+   Só vale com login (servidor próprio ou Supabase). Sem a tabela assinaturas no banco, nada aqui trava o app. */
+let assinatura, ehAdmin = false, somenteLeitura = false, adminLinhas = null, papelConta = "admin";
 
 const dataCurta = iso => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—");
 
 async function carregarAssinatura() {
+  if (servidorLigado) {
+    try {
+      const eu = await api("GET", "/api/eu");
+      contaServidor = eu;
+      assinatura = eu.assinatura;
+      ehAdmin = eu.usuario.dono_sistema === true;
+      papelConta = eu.usuario.papel;
+    } catch (e) { assinatura = undefined; return; }
+    mostrarAssinatura();
+    return;
+  }
   if (!sb || !usuario) return;
   try {
     const [a, adm] = await Promise.all([
@@ -24,7 +35,7 @@ async function carregarAssinatura() {
 function mostrarAssinatura() {
   if (assinatura === undefined) return;
   const s = situacaoAssinatura(assinatura);
-  somenteLeitura = !ehAdmin && s.estado === "vencida";
+  somenteLeitura = !ehAdmin && (s.estado === "vencida" || papelConta === "somente_leitura");
   document.body.classList.toggle("so-leitura", somenteLeitura);
 
   // selo na barra lateral
@@ -40,6 +51,10 @@ function mostrarAssinatura() {
   selo.classList.toggle("bad", s.estado === "vencida");
 
   $("#leituraBar").hidden = !somenteLeitura;
+  const soPapel = papelConta === "somente_leitura" && s.estado !== "vencida";
+  $("#leituraTxt").innerHTML = soPapel ? "<b>Acesso só de leitura.</b> Você pode ver tudo, mas quem lança é o administrador da empresa."
+    : "<b>Seu acesso venceu.</b> Seus dados continuam guardados e você pode ver tudo. Para lançar de novo, assine.";
+  $("#leituraAssinar").hidden = soPapel;
 
   // cartão em Configurações
   $("#cfAssin").hidden = false;
@@ -64,11 +79,12 @@ function abrirPlanos() {
 }
 
 async function assinar(plano, botao) {
-  if (!sb) return;
+  if (!sb && !servidorLigado) return;
   const antes = botao.textContent;
   botao.disabled = true;
   botao.textContent = "Abrindo o Mercado Pago…";
   try {
+    if (servidorLigado) { location.href = (await api("POST", "/api/assinatura/pagar", { plano })).url; return; }
     const { data, error } = await sb.functions.invoke("assinatura", { body: { plano } });
     if (error) {
       let msg = "";
@@ -106,6 +122,7 @@ function voltouDoPagamento() {
 function bloquearLeitura(e) {
   e.preventDefault();
   e.stopImmediatePropagation();
+  if (papelConta === "somente_leitura") { toast("Seu acesso é só de leitura. Peça ao administrador da empresa."); return; }
   $$(".modal-bg.on").forEach(m => { if (m.id !== "mdPlanos") fecharModal("#" + m.id); });
   abrirPlanos();
 }
@@ -120,7 +137,11 @@ document.addEventListener("submit", e => {
 async function carregarAdmin() {
   if (!ehAdmin) return;
   $("#admStatus").textContent = "Carregando…";
-  const { data, error } = await sb.rpc("painel_admin");
+  let data, error;
+  if (servidorLigado) {
+    try { data = (await api("GET", "/api/admin/empresas")).empresas.map(e => ({ ...e, user_id: e.id })); }
+    catch (e) { error = e; }
+  } else ({ data, error } = await sb.rpc("painel_admin"));
   if (error) { $("#admStatus").textContent = "Não consegui carregar: " + error.message; return; }
   adminLinhas = data || [];
   $("#admStatus").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -172,7 +193,9 @@ $("#fmLiberar").addEventListener("submit", async e => {
   e.preventDefault();
   const dias = Math.round(Number($("#lbDias").value));
   if (!(dias >= 1 && dias <= 3660)) { toast("Escolha de 1 a 3660 dias."); return; }
-  const { error } = await sb.rpc("admin_liberar", { alvo: liberarPara, dias });
+  let error;
+  if (servidorLigado) await api("POST", `/api/admin/empresas/${liberarPara}/liberar`, { dias }).catch(e => { error = e; });
+  else ({ error } = await sb.rpc("admin_liberar", { alvo: liberarPara, dias }));
   if (error) { toast("Não deu certo: " + error.message); return; }
   fecharModal("#mdLiberar");
   toast(`Liberados ${dias} dias.`);

@@ -1,0 +1,90 @@
+# Ankorix na mesma VPS do CRM, mas separado: banco, servidor e site próprios.
+# Só o container "web" entra na rede "borda", onde o Caddy do CRM (HTTPS) repassa o domínio do Ankorix.
+# O PostgreSQL fica numa rede interna, sem porta aberta, nem para o CRM.
+#
+#   docker network create borda            (uma vez, ver deploy/LEIA-ME.md)
+#   docker compose --env-file .env.producao up -d --build
+name: ankorix
+
+x-log: &log
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  app:
+    build: { context: ., target: app }
+    environment:
+      NODE_ENV: production
+      PORT: "3100"
+      TRUST_PROXY: "true"
+      TRUST_PROXY_HOPS: "2"          # Caddy do CRM -> Caddy do Ankorix -> servidor
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL no .env.producao}
+      SITE_URL: ${SITE_URL:?defina SITE_URL no .env.producao}
+      EMAIL_MODO: ${EMAIL_MODO:-resend}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [interna, banco]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *log
+
+  web:
+    build: { context: .., dockerfile: servidor/deploy/Dockerfile.web }
+    depends_on:
+      app: { condition: service_healthy }
+    networks:
+      interna: {}
+      borda: { aliases: [ankorix-web] }
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *log
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ankorix}
+      POSTGRES_USER: ${POSTGRES_USER:-ankorix}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env.producao}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [banco]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *log
+
+  backup:
+    build: { context: ., target: backup }
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+      AGE_RECIPIENT: ${AGE_RECIPIENT:?defina AGE_RECIPIENT (chave pública age) no .env.producao}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      BACKUP_DIR: /backups
+    volumes:
+      - backups:/backups
+      - ${RCLONE_CONFIG_PATH:-/dev/null}:/run/rclone/rclone.conf:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [banco]
+    profiles: [backup]
+    logging: *log
+
+volumes:
+  postgres:
+  backups:
+
+networks:
+  interna:
+  banco:
+    internal: true
+  borda:
+    external: true

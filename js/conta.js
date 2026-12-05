@@ -1,9 +1,11 @@
-/* Login com o Supabase: cada pessoa entra com e-mail e senha e vê só os próprios dados.
-   Sem js/nuvem-config.js preenchido, nada aqui é usado e o app segue como antes. */
+/* Login: cada pessoa entra com e-mail e senha e vê só os dados da própria empresa.
+   No servidor próprio do Ankorix (servidor/) usa a API dele (js/servidor.js); no GitHub Pages usa o Supabase.
+   Sem nenhum dos dois, nada aqui é usado e o app segue só no navegador. */
 const hashInicial = location.hash;        // o Supabase limpa o endereço ao ler o link do e-mail
 const buscaInicial = location.search;     // erros da volta do Google podem vir aqui
 const PROVEDORES = { google: "Google" };
-const provedorLigado = p => p === "google" && SUPABASE_GOOGLE;
+const provedorLigado = p => p === "google" && SUPABASE_GOOGLE && !servidorLigado;
+const senhaMinima = () => (servidorLigado ? 8 : 6);
 let sb = null, usuario = null;
 
 const nuvemConfigurada = () => !!(SUPABASE_URL && SUPABASE_CHAVE);
@@ -11,6 +13,18 @@ const nuvemConfigurada = () => !!(SUPABASE_URL && SUPABASE_CHAVE);
 function clienteSupabase() {
   if (!sb && nuvemConfigurada() && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE);
   return sb;
+}
+
+/* A biblioteca do Supabase só é baixada quando o site não está no servidor próprio. */
+function carregarSupabase() {
+  if (window.supabase) return Promise.resolve();
+  return new Promise((ok, falha) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+    s.onload = ok;
+    s.onerror = () => falha(new Error("Biblioteca do Supabase não carregou"));
+    document.head.appendChild(s);
+  });
 }
 
 /* Mesma forma da coleção do Claude (doc().set/delete e onSnapshot), para estado.js
@@ -83,6 +97,7 @@ function avisoLogin(msg, bom) {
 }
 
 function traduzErro(e) {
+  if (e instanceof ErroServidor || (e && e.code === "rede")) return e.message;
   const c = (e && e.code) || "", m = ((e && e.message) || "").toLowerCase();
   if (c === "invalid_credentials" || m.includes("invalid login")) return "E-mail ou senha incorretos.";
   if (c === "email_not_confirmed" || m.includes("not confirmed")) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
@@ -124,11 +139,16 @@ function pedirLogin(modo, msg) {
       e.preventDefault();
       const email = $("#lgEmail").value.trim(), senha = $("#lgSenha").value;
       if (modoLogin !== "nova" && !/^\S+@\S+\.\S+$/.test(email)) { avisoLogin("Escreva um e-mail válido."); return; }
-      if (MODOS_LOGIN[modoLogin].senha && senha.length < 6) { avisoLogin("A senha precisa ter pelo menos 6 caracteres."); return; }
+      if (MODOS_LOGIN[modoLogin].senha && senha.length < senhaMinima()) { avisoLogin(`A senha precisa ter pelo menos ${senhaMinima()} caracteres.`); return; }
       travar(true);
       $("#lgBotaoTxt").textContent = "Aguarde";
       avisoLogin("");
       try {
+        if (servidorLigado) {
+          const fim = await loginServidor(email, senha);
+          if (fim) { $("#telaLogin").hidden = true; resolve(fim); }
+          return;
+        }
         let r;
         if (modoLogin === "entrar") r = await sb.auth.signInWithPassword({ email, password: senha });
         else if (modoLogin === "criar") r = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: endereco } });
@@ -158,9 +178,71 @@ function pedirLogin(modo, msg) {
   });
 }
 
-/* Chamada por init(): devolve a coleção da pessoa logada, ou null sem Supabase. */
+/* Um passo do formulário de login no servidor próprio. Devolve a conta quando entrou; senão null. */
+let tokenDoLink = "";
+async function loginServidor(email, senha) {
+  if (modoLogin === "entrar") {
+    await api("POST", "/api/auth/login", { email, senha });
+    return api("GET", "/api/eu");
+  }
+  if (modoLogin === "criar") {
+    await api("POST", "/api/auth/cadastro", { email, senha });
+    modoDoLogin("entrar");
+    $("#lgEmail").value = email;
+    avisoLogin("Conta criada! Abra o link que enviamos para " + email + " e depois entre aqui. Veja também o spam.", true);
+    return null;
+  }
+  if (modoLogin === "esqueci") {
+    await api("POST", "/api/auth/esqueci", { email });
+    modoDoLogin("entrar");
+    avisoLogin("Se houver conta com este e-mail, o link chega em instantes. Veja também o spam.", true);
+    return null;
+  }
+  await api("POST", "/api/auth/nova-senha", { token: tokenDoLink, senha });
+  tokenDoLink = "";
+  modoDoLogin("entrar");
+  avisoLogin("Senha salva. Agora entre com ela.", true);
+  return null;
+}
+
+/* Servidor próprio: abre a sessão (ou pede login) e devolve a coleção da empresa. */
+let contaServidor = null;
+async function entrarNoServidor() {
+  setSync("Verificando login…");
+  const busca = new URLSearchParams(buscaInicial);
+  if (busca.has("confirmar") || busca.has("senha") || busca.has("convite")) history.replaceState(null, "", location.pathname);
+  let aviso = "";
+  if (busca.get("confirmar")) {
+    try { await api("POST", "/api/auth/confirmar", { token: busca.get("confirmar") }); aviso = "E-mail confirmado! Agora entre com sua senha."; }
+    catch (e) { aviso = traduzErro(e); }
+  }
+  let eu = null;
+  if (busca.get("senha") || busca.get("convite")) {
+    tokenDoLink = busca.get("senha") || busca.get("convite");
+    eu = await pedirLogin("nova", busca.get("convite") ? "Bem-vindo! Crie sua senha para entrar no caixa da empresa." : "");
+  } else {
+    try {
+      eu = await api("GET", "/api/eu");
+      await api("GET", "/api/auth/csrf");
+    } catch (e) {
+      if (e.status !== 401) throw e;
+    }
+  }
+  if (!eu) eu = await pedirLogin("entrar", aviso);
+  contaServidor = eu;
+  usuario = { id: eu.usuario.id, email: eu.usuario.email };
+  $("#contaEmail").textContent = $("#cfContaEmail").textContent = usuario.email;
+  $("#contaLat").hidden = $("#cfConta").hidden = false;
+  await carregarAssinatura();
+  voltouDoPagamento();
+  return colecaoServidor();
+}
+
+/* Chamada por init(): devolve a coleção da pessoa logada, ou null sem login. */
 async function entrarNaConta() {
+  if (await detectarServidor()) return entrarNoServidor();
   if (!nuvemConfigurada()) return null;
+  await carregarSupabase();
   if (!clienteSupabase()) throw new Error("Biblioteca do Supabase não carregou");
   setSync("Verificando login…");
   const params = new URLSearchParams(hashInicial.slice(1));
@@ -191,7 +273,11 @@ async function entrarNaConta() {
 async function sairDaConta() {
   gravarPendentes();
   await Promise.all(Object.values(chains)).catch(() => {});
-  const fim = async () => { await sb.auth.signOut().catch(() => {}); location.replace(location.pathname); };
+  const fim = async () => {
+    if (servidorLigado) await api("POST", "/api/auth/sair").catch(() => {});
+    else await sb.auth.signOut().catch(() => {});
+    location.replace(location.pathname);
+  };
   if (dirty.size) confirmar("Sair sem salvar?", "Algumas alterações ainda não foram salvas e serão perdidas.", fim);
   else fim();
 }

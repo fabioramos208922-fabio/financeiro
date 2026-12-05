@@ -1,0 +1,23 @@
+{
+  "name": "ankorix-servidor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servidor do Ankorix: login, dados de cada empresa, assinatura e painel admin.",
+  "type": "commonjs",
+  "main": "src/servidor.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "dev": "node --watch src/servidor.js",
+    "migrar": "node scripts/migrar.js",
+    "criar-dono": "node scripts/criar-dono.js",
+    "importar-supabase": "node scripts/importar-supabase.js",
+    "test": "node --test --test-concurrency=1 testes/"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "pg": "^8.23.1"
+  }
+}
