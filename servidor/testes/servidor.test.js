@@ -222,7 +222,7 @@ test("Mercado Pago: link de pagamento e aviso que libera a empresa", async () =>
   empresaId = (await nav.chamar("GET", "/api/eu")).corpo.empresa.id;
   let r = await nav.chamar("POST", "/api/assinatura/pagar", { plano: "mensal" });
   assert.equal(r.corpo.url, "https://mp.test/pagar");
-  assert.equal(chamadas[0][1].auto_recurring.transaction_amount, 39.9);
+  assert.equal(chamadas[0][1].auto_recurring.transaction_amount, 70);
   // 7 dias grátis: cartão agora, primeira cobrança no 8º dia
   assert.equal(chamadas[0][1].external_reference, `${empresaId}|mensal|t`);
   const inicio = Date.parse(chamadas[0][1].auto_recurring.start_date) - Date.now();

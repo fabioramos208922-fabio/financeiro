@@ -3,8 +3,8 @@
 const crypto = require("node:crypto");
 
 const PLANOS = {
-  mensal: { nome: "Ankorix mensal", valor: 39.9, meses: 1 },
-  anual: { nome: "Ankorix anual", valor: 399, meses: 12 },
+  mensal: { nome: "Ankorix mensal", valor: 70, meses: 1 },
+  anual: { nome: "Ankorix anual", valor: 700, meses: 12 },
 };
 /* 7 dias grátis: o cartão é cadastrado logo e a primeira cobrança fica para o 8º dia (start_date). */
 const DIAS_TESTE = 7;

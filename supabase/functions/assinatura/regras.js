@@ -7,8 +7,8 @@
    Se cancelar antes, não paga nada; se não cancelar, o Mercado Pago cobra sozinho. */
 
 export const PLANOS = {
-  mensal: { nome: "Ankorix mensal", valor: 39.9, meses: 1 },
-  anual: { nome: "Ankorix anual", valor: 399, meses: 12 },
+  mensal: { nome: "Ankorix mensal", valor: 70, meses: 1 },
+  anual: { nome: "Ankorix anual", valor: 700, meses: 12 },
 };
 export const DIAS_TESTE = 7;
 /* Dias a mais depois da data da próxima cobrança, para o atraso do cartão não bloquear ninguém. */

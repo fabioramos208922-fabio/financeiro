@@ -4,8 +4,8 @@
    Conta nova escolhe o plano e cadastra o cartão no Mercado Pago antes de usar.
    Os 7 primeiros dias são grátis; a primeira cobrança é automática no 8º dia. */
 const PLANOS_ANKORIX = {
-  mensal: { nome: "Mensal", valor: 39.9, meses: 1 },
-  anual: { nome: "Anual", valor: 399, meses: 12 },
+  mensal: { nome: "Mensal", valor: 70, meses: 1 },
+  anual: { nome: "Anual", valor: 700, meses: 12 },
 };
 const DIAS_TESTE = 7;
 const NOME_PLANO = { teste: "Sem plano", mensal: "Mensal", anual: "Anual", cortesia: "Cortesia" };

@@ -313,7 +313,7 @@ return {situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`)
   eq(a.situacaoAssinatura({ status: "ativa", plano: "cortesia", teste_ate: "2026-12-09T12:00:00Z", pago_ate: "2027-01-01T00:00:00Z" }, agora).estado, "ativa");
   eq(a.situacaoAssinatura({ status: "cancelada", plano: "mensal", teste_ate: "2026-11-01T00:00:00Z", pago_ate: "2026-12-01T00:00:00Z" }, agora).estado, "vencida");
   eq(a.situacaoAssinatura(null, agora).estado, "vencida");
-  eq(a.receitaMensalPlano("anual"), 33.25);
+  eq(a.receitaMensalPlano("anual"), 58.33);
   const r = a.resumoAdmin([
     { plano: "mensal", status: "ativa", pago_ate: "2027-01-01T00:00:00Z", teste_ate: "2026-11-01T00:00:00Z", criado: "2026-11-25T00:00:00Z", ultimo_uso: "2026-12-03T00:00:00Z" },
     { plano: "anual", status: "ativa", pago_ate: "2027-11-01T00:00:00Z", teste_ate: "2026-01-01T00:00:00Z", criado: "2026-01-01T00:00:00Z" },
@@ -322,13 +322,13 @@ return {situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`)
     { plano: "teste", status: "teste", teste_ate: "2026-11-20T00:00:00Z", criado: "2026-11-13T00:00:00Z" },
     { plano: "mensal", status: "cancelada", teste_ate: "2026-11-01T00:00:00Z", pago_ate: "2026-11-20T00:00:00Z", criado: "2026-10-01T00:00:00Z" },
   ], agora);
-  eq([r.total, r.ativas, r.teste, r.semPlano, r.vencidas, r.receita, r.novas30, r.usaram7], [6, 3, 1, 1, 1, 73.15, 3, 1]);
+  eq([r.total, r.ativas, r.teste, r.semPlano, r.vencidas, r.receita, r.novas30, r.usaram7], [6, 3, 1, 1, 1, 128.33, 3, 1]);
 
   const mpr = await import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase", "functions", "assinatura", "regras.js")).href);
   for (const k of ["mensal", "anual"]) eq(mpr.PLANOS[k].valor, a.PLANOS_ANKORIX[k].valor, "preço do " + k);
   const uid = "0b8a1c2d-1111-4222-8333-444455556666";
   const ped = mpr.pedidoAssinatura("anual", { id: uid, email: "a@b.com" }, "https://x/", true, agora);
-  eq([ped.external_reference, ped.auto_recurring.frequency, ped.auto_recurring.transaction_amount], [uid + "|anual|t", 12, 399]);
+  eq([ped.external_reference, ped.auto_recurring.frequency, ped.auto_recurring.transaction_amount], [uid + "|anual|t", 12, 700]);
   eq(ped.auto_recurring.start_date, "2026-12-11T12:00:00.000Z", "primeira cobrança no 8º dia");
   const semTeste = mpr.pedidoAssinatura("mensal", { id: uid, email: "a@b.com" }, "https://x/", false, agora);
   eq([semTeste.external_reference, semTeste.auto_recurring.start_date], [uid + "|mensal", undefined]);
