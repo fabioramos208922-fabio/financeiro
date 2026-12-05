@@ -121,7 +121,7 @@ input[type=email],input[type=password]{background:var(--surface2);border:1px sol
 .assin-selo:hover{filter:brightness(1.15)}
 .assin-selo.bad{border-color:var(--out);background:var(--out-soft);color:var(--out)}
 .assin-selo[hidden]{display:none}
-@media (max-width:900px){.assin-selo{display:none}}
+@media (max-width:900px){.assin-selo{margin-top:6px;font-size:.72rem;padding:4px 10px}}
 .demo.leitura .demo-in b{color:var(--out)}
 .modal.planos{max-width:620px}
 .planos-op{display:grid;grid-template-columns:1fr 1fr;gap:14px}

@@ -63,7 +63,8 @@ function mostrarAssinatura() {
     : s.estado === "teste" ? `Você está no <b>teste grátis</b>. Faltam <b>${plural(s.dias)}</b> (até ${dataCurta(s.ate)}).`
     : s.estado === "ativa" ? `Plano <b>${esc(plano)}</b> ${s.cancelada ? "cancelado: o acesso vale" : "ativo, renova"} até <b>${dataCurta(s.ate)}</b>.`
     : `Sua assinatura venceu em ${dataCurta(s.ate)}. Seus dados continuam guardados; assine para voltar a lançar.`;
-  $("#cfAssinBtn").hidden = ehAdmin || (s.estado === "ativa" && !s.cancelada);
+  // o botão fica sempre: quem assina confere o plano, quem testa vê os preços, o admin vê a tela dos clientes
+  $("#cfAssinBtn").textContent = !ehAdmin && s.estado !== "ativa" ? "Assinar" : "Ver planos";
 
   $("#t-admin").hidden = !ehAdmin;
   if (ehAdmin && adminLinhas === null) carregarAdmin();
@@ -72,13 +73,23 @@ function mostrarAssinatura() {
 /* ---------- planos e pagamento ---------- */
 function abrirPlanos() {
   const s = situacaoAssinatura(assinatura);
-  $("#plTexto").textContent = s.estado === "vencida"
-    ? "Seu acesso venceu. Seus dados estão guardados: assine e continue de onde parou."
+  const plano = assinatura && NOME_PLANO[assinatura.plano];
+  $("#plTexto").textContent = ehAdmin ? "Prévia: é assim que seus clientes veem os planos. Você é administrador e não precisa assinar."
+    : s.estado === "vencida" ? "Seu acesso venceu. Seus dados estão guardados: assine e continue de onde parou."
+    : s.estado === "ativa" && !s.cancelada ? `Seu plano agora: ${plano || "ativo"}, renova em ${dataCurta(s.ate)}. Para trocar ou cancelar, use o Mercado Pago.`
+    : s.estado === "teste" ? `Você está no teste grátis até ${dataCurta(s.ate)}. Assine quando quiser: nada muda nos seus dados.`
     : "Escolha como quer pagar. Cancele quando quiser, direto no Mercado Pago.";
+  const assinando = !ehAdmin && s.estado === "ativa" && !s.cancelada && assinatura;
+  $$("[data-plano]").forEach(b => {
+    const atual = assinando && assinatura.plano === b.dataset.plano;
+    b.textContent = atual ? "Seu plano atual" : `Assinar ${b.dataset.plano}`;
+    b.disabled = Boolean(atual);
+  });
   abrirModal("#mdPlanos");
 }
 
 async function assinar(plano, botao) {
+  if (ehAdmin) { toast("Prévia do administrador: aqui o cliente iria para o pagamento no Mercado Pago."); return; }
   if (!sb && !servidorLigado) return;
   const antes = botao.textContent;
   botao.disabled = true;
@@ -203,3 +214,4 @@ $("#fmLiberar").addEventListener("submit", async e => {
 });
 $("#admBusca").addEventListener("input", renderAdmin);
 $("#admAtualizar").onclick = carregarAdmin;
+$("#admPlanos").onclick = abrirPlanos;
