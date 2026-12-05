@@ -182,6 +182,8 @@ async function entrarNaConta() {
   sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT") location.replace(location.pathname); });
   $("#contaEmail").textContent = $("#cfContaEmail").textContent = usuario.email;
   $("#contaLat").hidden = $("#cfConta").hidden = false;
+  await carregarAssinatura();
+  voltouDoPagamento();
   return colecaoSupabase(usuario.id);
 }
 

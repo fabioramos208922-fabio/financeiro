@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/futurista.css?v=ea021b86">
 <link rel="stylesheet" href="css/completo.css?v=37d28028">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
-<link rel="stylesheet" href="css/conta.css?v=0f7db919">
+<link rel="stylesheet" href="css/conta.css?v=0d6a94f1">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
 <link rel="stylesheet" href="css/vidro-site.css?v=ff30121e">
 <link rel="stylesheet" href="css/tema-ouro.css?v=71e75040">
@@ -29,6 +29,7 @@
       <span class="biz" id="bizName"></span>
       <span class="sp"></span>
       <span class="status" id="syncStatus">Carregando…</span>
+      <button type="button" class="assin-selo" id="assinSelo" hidden></button>
       <button class="btn pri" id="btnNovo">+ Lançar</button>
     </div>
     <nav class="tabs" role="tablist" aria-label="Seções">
@@ -42,6 +43,7 @@
       <button class="tab" role="tab" id="t-metas" aria-controls="p-metas" data-tab="metas" aria-selected="false" aria-label="Metas e limites"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></svg><span class="longo">Metas e limites</span><span class="curto">Metas</span></button>
       <button class="tab" role="tab" id="t-relatorios" aria-controls="p-relatorios" data-tab="relatorios" aria-selected="false" aria-label="Relatórios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span class="longo">Relatórios</span><span class="curto">Relatór.</span></button>
       <button class="tab" role="tab" id="t-config" aria-controls="p-config" data-tab="config" aria-selected="false" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="longo">Configurações</span><span class="curto">Ajustes</span></button>
+      <button class="tab" role="tab" id="t-admin" aria-controls="p-admin" data-tab="admin" aria-selected="false" aria-label="Painel admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="longo">Admin</span><span class="curto">Admin</span></button>
     </nav>
     <div class="conta-lat" id="contaLat" hidden>
       <span class="small" id="contaEmail"></span>
@@ -51,6 +53,10 @@
 </header>
 <div class="demo" id="demoBar" hidden>
   <div class="demo-in"><span><b>Demonstração.</b> Você está vendo um mercadinho fictício. Nada aqui é salvo.</span><span class="sp"></span><button class="btn sm pri" id="btnComecar">Começar com os meus dados</button></div>
+</div>
+
+<div class="demo leitura" id="leituraBar" hidden>
+  <div class="demo-in"><span><b>Seu acesso venceu.</b> Seus dados continuam guardados e você pode ver tudo. Para lançar de novo, assine.</span><span class="sp"></span><button class="btn sm pri" id="leituraAssinar">Ver planos</button></div>
 </div>
 
 <main>
@@ -245,6 +251,10 @@
       <div class="row"><span>Você entrou como <b id="cfContaEmail"></b></span><span class="sp"></span><button class="btn" id="cfSair">Sair</button></div>
       <p class="small muted" style="margin:12px 0 0">Seus dados ficam guardados na sua conta e só você vê. Para outra pessoa usar, ela cria a própria conta.</p>
     </div>
+    <div class="card" id="cfAssin" hidden>
+      <div class="card-h"><h2>Assinatura</h2></div>
+      <div class="row"><span id="cfAssinTxt"></span><span class="sp"></span><button class="btn pri" id="cfAssinBtn">Ver planos</button></div>
+    </div>
     <div class="card">
       <div class="card-h"><h2>Negócio e saldo inicial</h2></div>
       <div class="fg">
@@ -305,6 +315,18 @@
       <div class="card-h"><h2>Dados</h2></div>
       <div class="row"><button class="btn pri" id="btnBackup">Fazer backup</button><button class="btn" id="btnRestaurar">Restaurar backup</button><input type="file" id="bkFile" accept=".json,application/json" hidden><button class="btn" id="btnBaixarCSV">Baixar lançamentos (planilha)</button><button class="btn" id="btnCopiarCSV">Copiar lançamentos (CSV)</button><button class="btn" id="btnVerDemo">Ver demonstração</button><button class="btn danger" id="btnApagar">Apagar todos os meus dados</button></div>
       <p class="small muted" id="bkNota" style="margin:12px 0 0"></p>
+    </div>
+  </section>
+  <!-- ADMIN (só para quem está na tabela admins do Supabase) -->
+  <section class="panel" id="p-admin" role="tabpanel" aria-labelledby="t-admin">
+    <div class="card-h"><h2>Painel admin</h2><span class="small muted" id="admStatus"></span><span class="sp"></span><button class="btn" id="admAtualizar">Atualizar</button></div>
+    <div class="tiles" id="admTiles"></div>
+    <div class="card">
+      <div class="card-h"><h2>Empresas</h2><span class="sp"></span><input type="text" id="admBusca" placeholder="Buscar empresa ou e-mail" aria-label="Buscar empresa ou e-mail"></div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Vence</th><th>Último uso</th><th class="r">Lançamentos</th><th></th></tr></thead>
+        <tbody id="admCorpo"></tbody>
+      </table></div>
     </div>
   </section>
 </main>
@@ -394,6 +416,44 @@
 
 <datalist id="dlFormas"></datalist><datalist id="dlCats"></datalist>
 
+<!-- MODAL PLANOS -->
+<div class="modal-bg" id="mdPlanos" role="dialog" aria-modal="true" aria-labelledby="plTitulo">
+  <div class="modal planos">
+    <h2 id="plTitulo">Assine o Ankorix</h2>
+    <p class="muted" id="plTexto" style="margin:0"></p>
+    <div class="planos-op">
+      <div class="plano">
+        <b>Mensal</b>
+        <span class="preco">R$ 39,90<small>/mês</small></span>
+        <span class="small muted">Cobrado todo mês no cartão</span>
+        <button class="btn" data-plano="mensal">Assinar mensal</button>
+      </div>
+      <div class="plano destaque">
+        <span class="chip acc">2 meses grátis</span>
+        <b>Anual</b>
+        <span class="preco">R$ 399<small>/ano</small></span>
+        <span class="small muted">Sai por R$ 33,25 por mês</span>
+        <button class="btn pri" data-plano="anual">Assinar anual</button>
+      </div>
+    </div>
+    <ul class="planos-inclui small">
+      <li>Caixa, projeção, relatórios e metas</li><li>Importação de extrato do banco</li><li>Cobrança automática no WhatsApp</li><li>Seus dados na nuvem, em qualquer aparelho</li>
+    </ul>
+    <p class="small muted" style="margin:0">Pagamento seguro pelo Mercado Pago. Cancele quando quiser.</p>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="plFechar">Agora não</button></div>
+  </div>
+</div>
+
+<!-- MODAL LIBERAR DIAS (admin) -->
+<div class="modal-bg" id="mdLiberar" role="dialog" aria-modal="true" aria-labelledby="lbTitulo">
+  <form class="modal" id="fmLiberar">
+    <h2 id="lbTitulo">Liberar dias de acesso</h2>
+    <p class="muted" id="lbTexto" style="margin:0"></p>
+    <div class="f"><label for="lbDias">Quantos dias</label><input type="number" id="lbDias" min="1" max="3660" value="30"></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="lbCancelar">Cancelar</button><button type="submit" class="btn pri">Liberar</button></div>
+  </form>
+</div>
+
 <!-- MODAL CONFIRMAR -->
 <div class="modal-bg" id="mdConf" role="dialog" aria-modal="true" aria-labelledby="cfTitulo">
   <div class="modal">
@@ -469,14 +529,16 @@
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
 <script src="js/dominio/gestao.js?v=a0afe0c5"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
+<script src="js/dominio/assinatura.js?v=e2cc10d8"></script>
 <script src="js/util.js?v=2afab847"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/nuvem-config.js?v=97c189ed"></script>
-<script src="js/estado.js?v=c5de6a87"></script>
+<script src="js/estado.js?v=e938d228"></script>
 <script src="js/animacao.js?v=f77a4f3a"></script>
 <script src="js/componentes.js?v=62204d2f"></script>
 <script src="js/graficos.js?v=76b4d0d4"></script>
-<script src="js/conta.js?v=f039cbe5"></script>
+<script src="js/conta.js?v=37051900"></script>
+<script src="js/assinatura.js?v=4d7919bf"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/vidro-site.js?v=db07f6f1"></script>
 <script src="js/telas/hoje.js?v=50206fd4"></script>

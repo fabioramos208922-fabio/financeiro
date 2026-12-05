@@ -297,3 +297,41 @@ test("imposto entra no lucro do mês da venda (Simples e MEI)", () => {
   const lim = d.limiteMei(itens, mei, hoje);
   eq([lim.fat, lim.limite, Math.round(lim.pct * 100)], [35000, 81000, 43]);
 });
+
+test("assinatura: situação, receita e regras do Mercado Pago", async () => {
+  const pasta2 = path.join(__dirname, "..", "js", "dominio");
+  const a = vm.runInThisContext(`(function(){${fs.readFileSync(path.join(pasta2, "assinatura.js"), "utf8")}
+return {situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`);
+  const agora = new Date("2026-12-04T12:00:00Z");
+  eq(a.situacaoAssinatura({ teste_ate: "2026-12-09T12:00:00Z" }, agora).estado, "teste");
+  eq(a.situacaoAssinatura({ teste_ate: "2026-12-09T12:00:00Z" }, agora).dias, 5);
+  eq(a.situacaoAssinatura({ teste_ate: "2026-12-01T00:00:00Z" }, agora).estado, "vencida");
+  eq(a.situacaoAssinatura({ teste_ate: "2026-12-01T00:00:00Z", pago_ate: "2027-01-01T00:00:00Z", plano: "mensal" }, agora).estado, "ativa");
+  eq(a.situacaoAssinatura(null, agora).estado, "vencida");
+  eq(a.receitaMensalPlano("anual"), 33.25);
+  const r = a.resumoAdmin([
+    { plano: "mensal", status: "ativa", pago_ate: "2027-01-01T00:00:00Z", teste_ate: "2026-11-01T00:00:00Z", criado: "2026-11-25T00:00:00Z", ultimo_uso: "2026-12-03T00:00:00Z" },
+    { plano: "anual", status: "ativa", pago_ate: "2027-11-01T00:00:00Z", teste_ate: "2026-01-01T00:00:00Z", criado: "2026-01-01T00:00:00Z" },
+    { plano: "mensal", status: "cancelada", pago_ate: "2026-12-20T00:00:00Z", teste_ate: "2026-01-01T00:00:00Z", criado: "2026-01-01T00:00:00Z" },
+    { plano: "teste", status: "teste", teste_ate: "2026-12-08T00:00:00Z", criado: "2026-12-01T00:00:00Z" },
+    { plano: "teste", status: "teste", teste_ate: "2026-11-20T00:00:00Z", criado: "2026-11-13T00:00:00Z" },
+  ], agora);
+  eq([r.total, r.ativas, r.teste, r.vencidas, r.receita, r.novas30, r.usaram7], [5, 3, 1, 1, 73.15, 3, 1]);
+
+  const mpr = await import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase", "functions", "assinatura", "regras.js")).href);
+  for (const k of ["mensal", "anual"]) eq(mpr.PLANOS[k].valor, a.PLANOS_ANKORIX[k].valor, "preço do " + k);
+  const uid = "0b8a1c2d-1111-4222-8333-444455556666";
+  const ped = mpr.pedidoAssinatura("anual", { id: uid, email: "a@b.com" }, "https://x/");
+  eq([ped.external_reference, ped.auto_recurring.frequency, ped.auto_recurring.transaction_amount], [uid + "|anual", 12, 399]);
+  assert.throws(() => mpr.pedidoAssinatura("vip", { id: uid, email: "a@b.com" }, "https://x/"));
+  eq(mpr.lerReferencia("lixo|mensal"), null);
+  const ok = mpr.mudancaDaAssinatura({ id: 9, status: "authorized", external_reference: uid + "|mensal", next_payment_date: "2027-01-04T12:00:00Z" }, agora);
+  eq([ok.user_id, ok.status, ok.plano, ok.pago_ate], [uid, "ativa", "mensal", "2027-01-07T12:00:00.000Z"]);
+  eq(mpr.mudancaDaAssinatura({ id: 9, status: "cancelled", external_reference: uid + "|mensal" }, agora).status, "cancelada");
+  eq(mpr.mudancaDaAssinatura({ id: 9, status: "pending", external_reference: uid + "|mensal" }, agora), null);
+  // assinatura HMAC do aviso
+  const crypto = require("crypto");
+  const v1 = crypto.createHmac("sha256", "seg").update("id:123;request-id:req;ts:111;").digest("hex");
+  eq(await mpr.avisoAutentico(`ts=111,v1=${v1}`, "req", "123", "seg"), true);
+  eq(await mpr.avisoAutentico(`ts=111,v1=${v1}`, "req", "124", "seg"), false);
+});
