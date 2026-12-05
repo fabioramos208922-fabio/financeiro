@@ -303,30 +303,45 @@ test("assinatura: situação, receita e regras do Mercado Pago", async () => {
   const a = vm.runInThisContext(`(function(){${fs.readFileSync(path.join(pasta2, "assinatura.js"), "utf8")}
 return {situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`);
   const agora = new Date("2026-12-04T12:00:00Z");
-  eq(a.situacaoAssinatura({ teste_ate: "2026-12-09T12:00:00Z" }, agora).estado, "teste");
-  eq(a.situacaoAssinatura({ teste_ate: "2026-12-09T12:00:00Z" }, agora).dias, 5);
-  eq(a.situacaoAssinatura({ teste_ate: "2026-12-01T00:00:00Z" }, agora).estado, "vencida");
-  eq(a.situacaoAssinatura({ teste_ate: "2026-12-01T00:00:00Z", pago_ate: "2027-01-01T00:00:00Z", plano: "mensal" }, agora).estado, "ativa");
+  // conta nova sem cartão: ainda não usa (escolhe o plano primeiro)
+  eq(a.situacaoAssinatura({ status: "teste", plano: "mensal", teste_ate: "2026-12-09T12:00:00Z" }, agora).estado, "sem_plano");
+  // cartão cadastrado: 7 dias grátis até a primeira cobrança
+  const t7 = { status: "ativa", plano: "mensal", teste_ate: "2026-12-09T12:00:00Z", pago_ate: "2026-12-12T12:00:00Z" };
+  eq([a.situacaoAssinatura(t7, agora).estado, a.situacaoAssinatura(t7, agora).dias], ["teste", 5]);
+  eq(a.situacaoAssinatura({ ...t7, status: "cancelada" }, agora).cancelada, true);
+  eq(a.situacaoAssinatura({ ...t7, teste_ate: "2026-11-01T00:00:00Z" }, agora).estado, "ativa");
+  eq(a.situacaoAssinatura({ status: "ativa", plano: "cortesia", teste_ate: "2026-12-09T12:00:00Z", pago_ate: "2027-01-01T00:00:00Z" }, agora).estado, "ativa");
+  eq(a.situacaoAssinatura({ status: "cancelada", plano: "mensal", teste_ate: "2026-11-01T00:00:00Z", pago_ate: "2026-12-01T00:00:00Z" }, agora).estado, "vencida");
   eq(a.situacaoAssinatura(null, agora).estado, "vencida");
   eq(a.receitaMensalPlano("anual"), 33.25);
   const r = a.resumoAdmin([
     { plano: "mensal", status: "ativa", pago_ate: "2027-01-01T00:00:00Z", teste_ate: "2026-11-01T00:00:00Z", criado: "2026-11-25T00:00:00Z", ultimo_uso: "2026-12-03T00:00:00Z" },
     { plano: "anual", status: "ativa", pago_ate: "2027-11-01T00:00:00Z", teste_ate: "2026-01-01T00:00:00Z", criado: "2026-01-01T00:00:00Z" },
     { plano: "mensal", status: "cancelada", pago_ate: "2026-12-20T00:00:00Z", teste_ate: "2026-01-01T00:00:00Z", criado: "2026-01-01T00:00:00Z" },
-    { plano: "teste", status: "teste", teste_ate: "2026-12-08T00:00:00Z", criado: "2026-12-01T00:00:00Z" },
+    { plano: "mensal", status: "ativa", teste_ate: "2026-12-08T00:00:00Z", pago_ate: "2026-12-11T00:00:00Z", criado: "2026-12-01T00:00:00Z" },
     { plano: "teste", status: "teste", teste_ate: "2026-11-20T00:00:00Z", criado: "2026-11-13T00:00:00Z" },
+    { plano: "mensal", status: "cancelada", teste_ate: "2026-11-01T00:00:00Z", pago_ate: "2026-11-20T00:00:00Z", criado: "2026-10-01T00:00:00Z" },
   ], agora);
-  eq([r.total, r.ativas, r.teste, r.vencidas, r.receita, r.novas30, r.usaram7], [5, 3, 1, 1, 73.15, 3, 1]);
+  eq([r.total, r.ativas, r.teste, r.semPlano, r.vencidas, r.receita, r.novas30, r.usaram7], [6, 3, 1, 1, 1, 73.15, 3, 1]);
 
   const mpr = await import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase", "functions", "assinatura", "regras.js")).href);
   for (const k of ["mensal", "anual"]) eq(mpr.PLANOS[k].valor, a.PLANOS_ANKORIX[k].valor, "preço do " + k);
   const uid = "0b8a1c2d-1111-4222-8333-444455556666";
-  const ped = mpr.pedidoAssinatura("anual", { id: uid, email: "a@b.com" }, "https://x/");
-  eq([ped.external_reference, ped.auto_recurring.frequency, ped.auto_recurring.transaction_amount], [uid + "|anual", 12, 399]);
+  const ped = mpr.pedidoAssinatura("anual", { id: uid, email: "a@b.com" }, "https://x/", true, agora);
+  eq([ped.external_reference, ped.auto_recurring.frequency, ped.auto_recurring.transaction_amount], [uid + "|anual|t", 12, 399]);
+  eq(ped.auto_recurring.start_date, "2026-12-11T12:00:00.000Z", "primeira cobrança no 8º dia");
+  const semTeste = mpr.pedidoAssinatura("mensal", { id: uid, email: "a@b.com" }, "https://x/", false, agora);
+  eq([semTeste.external_reference, semTeste.auto_recurring.start_date], [uid + "|mensal", undefined]);
+  eq(mpr.lerReferencia(uid + "|anual|t").teste, true);
   assert.throws(() => mpr.pedidoAssinatura("vip", { id: uid, email: "a@b.com" }, "https://x/"));
   eq(mpr.lerReferencia("lixo|mensal"), null);
   const ok = mpr.mudancaDaAssinatura({ id: 9, status: "authorized", external_reference: uid + "|mensal", next_payment_date: "2027-01-04T12:00:00Z" }, agora);
-  eq([ok.user_id, ok.status, ok.plano, ok.pago_ate], [uid, "ativa", "mensal", "2027-01-07T12:00:00.000Z"]);
+  eq([ok.user_id, ok.status, ok.plano, ok.pago_ate, ok.teste_usado], [uid, "ativa", "mensal", "2027-01-07T12:00:00.000Z", true]);
+  eq(ok.teste_ate, agora.toISOString(), "sem teste: o teste acaba agora");
+  // cartão cadastrado com teste: libera até a 1ª cobrança + 3 dias de folga; o teste vai até a cobrança
+  const gr = mpr.mudancaDaAssinatura({ id: 9, status: "authorized", external_reference: uid + "|mensal|t", next_payment_date: "2026-12-11T12:00:00Z", summarized: { charged_quantity: 0 } }, agora);
+  eq([gr.teste_ate, gr.pago_ate], ["2026-12-11T12:00:00.000Z", "2026-12-14T12:00:00.000Z"]);
+  eq(a.situacaoAssinatura({ ...gr, status: "ativa" }, agora).estado, "teste");
   eq(mpr.mudancaDaAssinatura({ id: 9, status: "cancelled", external_reference: uid + "|mensal" }, agora).status, "cancelada");
   eq(mpr.mudancaDaAssinatura({ id: 9, status: "pending", external_reference: uid + "|mensal" }, agora), null);
   // assinatura HMAC do aviso

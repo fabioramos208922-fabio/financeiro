@@ -11,13 +11,14 @@ test.afterEach(async () => { await ctx.parar(); });
 
 test("cadastro: só entra depois de confirmar o e-mail; senha guardada com bcrypt", async () => {
   const nav = navegador(ctx.base);
-  let r = await nav.chamar("POST", "/api/auth/cadastro", { email: "Ana@Loja.com", senha: "senha-forte-1", empresa: "Loja da Ana" });
+  let r = await nav.chamar("POST", "/api/auth/cadastro", { email: "Ana@Loja.com", senha: "senha-forte-1", empresa: "Loja da Ana", plano: "anual" });
   assert.equal(r.status, 202);
   const u = await ctx.banco.um("select senha_hash, papel, email from usuarios");
   assert.equal(u.email, "ana@loja.com");
   assert.equal(u.papel, "admin");
   assert.match(u.senha_hash, /^\$2[aby]\$12\$/);
-  assert.ok((await ctx.banco.um("select teste_ate from assinaturas")).teste_ate > new Date());
+  const a0 = await ctx.banco.um("select plano, status, pago_ate from assinaturas");
+  assert.deepEqual([a0.plano, a0.status, a0.pago_ate], ["anual", "teste", null], "plano escolhido no cadastro, sem cartão ainda");
 
   r = await nav.chamar("POST", "/api/auth/login", { email: "ana@loja.com", senha: "senha-forte-1" });
   assert.equal(r.status, 403);
@@ -39,8 +40,12 @@ test("cadastro: só entra depois de confirmar o e-mail; senha guardada com bcryp
 
   r = await nav.chamar("GET", "/api/eu");
   assert.equal(r.corpo.empresa.nome, "Loja da Ana");
-  assert.equal(r.corpo.situacao.estado, "teste");
+  assert.equal(r.corpo.situacao.estado, "sem_plano");
   assert.equal(r.corpo.usuario.senha_hash, undefined);
+  // sem cartão cadastrado não grava: precisa escolher o plano antes de usar
+  r = await nav.chamar("PUT", "/api/documentos/cfg", { dados: { nome: "x" } });
+  assert.equal(r.status, 402);
+  assert.equal(r.corpo.codigo, "SEM_PLANO");
 });
 
 test("cadastro repetido responde igual e não revela a conta", async () => {
@@ -101,7 +106,7 @@ test("cada empresa só vê os próprios documentos", async () => {
 test("assinatura vencida: lê, mas não grava (o servidor recusa)", async () => {
   const nav = await contaPronta(ctx);
   await nav.chamar("PUT", "/api/documentos/cfg", { dados: { nome: "P" } });
-  await ctx.banco.q("update assinaturas set teste_ate = now() - interval '1 day'");
+  await ctx.banco.q("update assinaturas set status = 'cancelada', teste_ate = now() - interval '5 days', pago_ate = now() - interval '1 day'");
   let r = await nav.chamar("PUT", "/api/documentos/cfg", { dados: { nome: "Q" } });
   assert.equal(r.status, 402);
   r = await nav.chamar("GET", "/api/documentos");
@@ -177,7 +182,7 @@ test("esqueci a senha: link de 1 uso, troca a senha e derruba as sessões antiga
 
 test("painel admin: só o dono do Ankorix vê; libera dias e dá acesso a outro admin", async () => {
   const dono = await contaPronta(ctx, "fabio@ankorix.com");
-  const cliente = await contaPronta(ctx, "cliente@loja.com", "senha-forte-1", "Loja");
+  const cliente = await contaPronta(ctx, "cliente@loja.com", "senha-forte-1", "Loja", false);
   assert.equal((await cliente.chamar("GET", "/api/admin/empresas")).status, 403);
   await ctx.banco.q("update usuarios set dono_sistema = true where email = 'fabio@ankorix.com'");
   let r = await dono.chamar("GET", "/api/admin/empresas");
@@ -207,17 +212,21 @@ test("Mercado Pago: link de pagamento e aviso que libera a empresa", async () =>
     async chamar(caminho, init = {}) {
       chamadas.push([caminho, init.body && JSON.parse(init.body)]);
       if (caminho === "/preapproval") return { id: "pre-1", init_point: "https://mp.test/pagar" };
-      if (caminho === "/preapproval/pre-1") return { id: "pre-1", status: "authorized", next_payment_date: proxima, external_reference: `${empresaId}|mensal` };
+      if (caminho === "/preapproval/pre-1" && init.method === "PUT") return { id: "pre-1", status: "cancelled" };
+      if (caminho === "/preapproval/pre-1") return { id: "pre-1", status: "authorized", next_payment_date: proxima, external_reference: `${empresaId}|mensal|t`, summarized: { charged_quantity: 0 } };
       throw new Error("inesperado " + caminho);
     },
   };
   ctx = await subir({ mp });
-  const nav = await contaPronta(ctx);
+  const nav = await contaPronta(ctx, "dono@empresa.com", "senha-forte-1", "Padaria", false);
   empresaId = (await nav.chamar("GET", "/api/eu")).corpo.empresa.id;
   let r = await nav.chamar("POST", "/api/assinatura/pagar", { plano: "mensal" });
   assert.equal(r.corpo.url, "https://mp.test/pagar");
-  assert.equal(chamadas[0][1].external_reference, `${empresaId}|mensal`);
   assert.equal(chamadas[0][1].auto_recurring.transaction_amount, 39.9);
+  // 7 dias grátis: cartão agora, primeira cobrança no 8º dia
+  assert.equal(chamadas[0][1].external_reference, `${empresaId}|mensal|t`);
+  const inicio = Date.parse(chamadas[0][1].auto_recurring.start_date) - Date.now();
+  assert.ok(inicio > 6.9 * 86400000 && inicio < 7.1 * 86400000, "primeira cobrança em 7 dias");
 
   process.env.MP_WEBHOOK_SECRET = "segredo-teste";
   const anon = navegador(ctx.base);
@@ -227,10 +236,31 @@ test("Mercado Pago: link de pagamento e aviso que libera a empresa", async () =>
   r = await anon.chamar("POST", "/api/webhooks/mercadopago", { type: "subscription_preapproval", data: { id: "pre-1" } }, { "x-signature": `ts=1,v1=${v1}`, "x-request-id": "req" });
   delete process.env.MP_WEBHOOK_SECRET;
   assert.equal(r.status, 200);
-  const a = await ctx.banco.um("select plano, status, pago_ate from assinaturas");
+  const a = await ctx.banco.um("select plano, status, pago_ate, teste_ate, teste_usado from assinaturas");
   assert.equal(a.status, "ativa");
   assert.equal(a.plano, "mensal");
+  assert.equal(a.teste_usado, true);
   assert.ok(a.pago_ate > new Date(proxima));
+  assert.equal(a.teste_ate.toISOString(), new Date(proxima).toISOString(), "teste vai até a primeira cobrança");
+  r = await nav.chamar("GET", "/api/eu");
+  assert.equal(r.corpo.situacao.estado, "teste");
+  assert.equal((await nav.chamar("PUT", "/api/documentos/cfg", { dados: { nome: "ok" } })).status, 200, "no teste com cartão grava");
+
+  // já com assinatura ativa não abre outra
+  assert.equal((await nav.chamar("POST", "/api/assinatura/pagar", { plano: "anual" })).status, 409);
+  // cancelar no teste: o Mercado Pago para de cobrar e o acesso vai até o fim do teste
+  r = await nav.chamar("POST", "/api/assinatura/cancelar");
+  assert.equal(r.status, 200);
+  assert.deepEqual(chamadas.at(-1), ["/preapproval/pre-1", { status: "cancelled" }]);
+  assert.equal((await ctx.banco.um("select status from assinaturas")).status, "cancelada");
+  assert.equal((await nav.chamar("PUT", "/api/documentos/cfg", { dados: { nome: "ainda" } })).status, 200);
+
+  // assinar de novo depois de usar o teste: cobrança na hora, sem start_date
+  r = await nav.chamar("POST", "/api/assinatura/pagar", { plano: "anual" });
+  assert.equal(r.status, 200);
+  const novo = chamadas.filter(c => c[0] === "/preapproval").at(-1)[1];
+  assert.equal(novo.auto_recurring.start_date, undefined);
+  assert.equal(novo.external_reference, `${empresaId}|anual`);
 });
 
 test("regras do Mercado Pago batem com os preços do site", () => {

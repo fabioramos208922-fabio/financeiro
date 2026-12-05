@@ -1,4 +1,4 @@
--- Ankorix: assinatura (teste grátis de 7 dias, plano mensal ou anual no Mercado Pago) e painel admin.
+-- Ankorix: assinatura (plano mensal ou anual no Mercado Pago, 7 dias grátis com o cartão já cadastrado) e painel admin.
 -- Rode uma vez no Supabase: SQL Editor > New query > cole tudo > Run. Pode rodar de novo sem problema.
 -- Precisa da tabela.sql já rodada antes.
 
@@ -18,6 +18,8 @@ create table if not exists public.assinaturas (
   criado       timestamptz not null default now(),
   atualizado   timestamptz not null default now()
 );
+-- teste_usado: já cadastrou cartão uma vez (os 7 dias grátis não se repetem)
+alter table public.assinaturas add column if not exists teste_usado boolean not null default false;
 alter table public.assinaturas enable row level security;
 drop policy if exists "dono vê a assinatura" on public.assinaturas;
 create policy "dono vê a assinatura" on public.assinaturas for select using (auth.uid() = user_id);
@@ -27,24 +29,27 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from admins where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 $$;
 
--- Teste no prazo, pagamento em dia ou admin.
+-- Admin, ou cartão cadastrado no Mercado Pago (cobre os 7 dias grátis) / pagamento em dia / cortesia.
+-- Sem cartão cadastrado não grava nada: a conta nova escolhe o plano antes de usar.
 create or replace function public.tem_acesso() returns boolean
 language sql stable security definer set search_path = public as $$
   select eh_admin() or exists (
     select 1 from assinaturas a
-    where a.user_id = auth.uid() and (a.teste_ate > now() or coalesce(a.pago_ate, '-infinity') > now()));
+    where a.user_id = auth.uid() and coalesce(a.pago_ate, '-infinity') > now());
 $$;
 
--- Conta nova ganha 7 dias grátis.
+-- Conta nova: guarda o plano escolhido no cadastro (o cartão é cadastrado em seguida, no Mercado Pago).
 create or replace function public.nova_assinatura() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into assinaturas (user_id, email) values (new.id, new.email) on conflict (user_id) do nothing;
+  insert into assinaturas (user_id, email, plano)
+  values (new.id, new.email, case when new.raw_user_meta_data ->> 'plano' in ('mensal', 'anual') then new.raw_user_meta_data ->> 'plano' else 'teste' end)
+  on conflict (user_id) do nothing;
   return new;
 end $$;
 drop trigger if exists ao_criar_conta on auth.users;
 create trigger ao_criar_conta after insert on auth.users for each row execute function public.nova_assinatura();
--- quem já tinha conta antes desta regra também ganha os 7 dias
+-- quem já tinha conta antes desta regra também ganha a linha (e escolhe o plano ao entrar)
 insert into assinaturas (user_id, email) select id, email from auth.users on conflict (user_id) do nothing;
 
 -- O caixa: todo mundo lê o próprio, mas só grava, altera e apaga quem tem acesso.
@@ -81,7 +86,8 @@ begin
   if dias is null or dias < 1 or dias > 3660 then raise exception 'dias inválidos'; end if;
   update assinaturas
      set pago_ate = greatest(coalesce(pago_ate, now()), now()) + make_interval(days => dias),
-         plano = case when plano = 'teste' then 'cortesia' else plano end,
+         plano = case when status = 'teste' then 'cortesia' else plano end,
+         teste_ate = least(teste_ate, now()),
          status = 'ativa', atualizado = now()
    where user_id = alvo;
 end $$;

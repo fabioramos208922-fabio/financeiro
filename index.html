@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/futurista.css?v=ea021b86">
 <link rel="stylesheet" href="css/completo.css?v=37d28028">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
-<link rel="stylesheet" href="css/conta.css?v=809a06ad">
+<link rel="stylesheet" href="css/conta.css?v=0c19c7da">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
 <link rel="stylesheet" href="css/vidro-site.css?v=ff30121e">
 <link rel="stylesheet" href="css/tema-ouro.css?v=71e75040">
@@ -253,7 +253,7 @@
     </div>
     <div class="card" id="cfAssin" hidden>
       <div class="card-h"><h2>Assinatura</h2></div>
-      <div class="row"><span id="cfAssinTxt"></span><span class="sp"></span><button class="btn pri" id="cfAssinBtn">Ver planos</button></div>
+      <div class="row"><span id="cfAssinTxt"></span><span class="sp"></span><button class="btn" id="cfCancelar" hidden>Cancelar assinatura</button><button class="btn pri" id="cfAssinBtn">Ver planos</button></div>
     </div>
     <div class="card">
       <div class="card-h"><h2>Negócio e saldo inicial</h2></div>
@@ -419,7 +419,7 @@
 <!-- MODAL PLANOS -->
 <div class="modal-bg" id="mdPlanos" role="dialog" aria-modal="true" aria-labelledby="plTitulo">
   <div class="modal planos">
-    <h2 id="plTitulo">Assine o Ankorix</h2>
+    <h2 id="plTitulo">Planos do Ankorix</h2>
     <p class="muted" id="plTexto" style="margin:0"></p>
     <div class="planos-op">
       <div class="plano">
@@ -439,7 +439,8 @@
     <ul class="planos-inclui small">
       <li>Caixa, projeção, relatórios e metas</li><li>Importação de extrato do banco</li><li>Cobrança automática no WhatsApp</li><li>Seus dados na nuvem, em qualquer aparelho</li>
     </ul>
-    <p class="small muted" style="margin:0">Pagamento seguro pelo Mercado Pago. Cancele quando quiser.</p>
+    <p class="planos-gratis" id="plGratis"><b>Como funciona:</b> você cadastra o cartão no Mercado Pago, usa 7 dias de graça e, se não cancelar, a cobrança começa sozinha no 8º dia. Cancele quando quiser em Configurações.</p>
+    <p class="small muted" style="margin:0">Pagamento seguro pelo Mercado Pago.</p>
     <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="plFechar">Agora não</button></div>
   </div>
 </div>
@@ -494,6 +495,14 @@
         </div>
         <div class="lg-esqueci"><button type="button" class="lg-link" id="lgEsqueci">Esqueci a senha</button></div>
       </div>
+      <fieldset class="lg-planos" id="lgPlanos" hidden>
+        <legend>Escolha o plano</legend>
+        <div class="lg-plano-op">
+          <label class="lg-plano"><input type="radio" name="lgPlano" value="mensal" checked><b>Mensal</b><span>R$ 39,90/mês</span></label>
+          <label class="lg-plano"><input type="radio" name="lgPlano" value="anual"><b>Anual</b><span>R$ 399/ano</span><em>2 meses grátis</em></label>
+        </div>
+        <p class="lg-aviso"><b>7 dias grátis.</b> Depois de confirmar o e-mail, você cadastra o cartão no Mercado Pago. A primeira cobrança só acontece no 8º dia; cancele antes e não paga nada.</p>
+      </fieldset>
       <p class="login-msg" id="lgMsg" role="alert"></p>
       <button class="lg-botao pri" type="submit" id="lgBotao">
         <span class="lg-camada" data-vidro="26,22,48,14,0.4,0.12" style="background-color:rgb(18 87 255 / .92)" aria-hidden="true"></span>
@@ -529,16 +538,16 @@
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
 <script src="js/dominio/gestao.js?v=a0afe0c5"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
-<script src="js/dominio/assinatura.js?v=e2cc10d8"></script>
+<script src="js/dominio/assinatura.js?v=236281d7"></script>
 <script src="js/util.js?v=2afab847"></script>
 <script src="js/nuvem-config.js?v=97c189ed"></script>
 <script src="js/servidor.js?v=ad60f2d0"></script>
-<script src="js/estado.js?v=60f0a1a6"></script>
+<script src="js/estado.js?v=e8e94ba1"></script>
 <script src="js/animacao.js?v=f77a4f3a"></script>
 <script src="js/componentes.js?v=62204d2f"></script>
 <script src="js/graficos.js?v=76b4d0d4"></script>
-<script src="js/conta.js?v=fe46b835"></script>
-<script src="js/assinatura.js?v=76b3f533"></script>
+<script src="js/conta.js?v=fca6590f"></script>
+<script src="js/assinatura.js?v=f1d542d2"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/vidro-site.js?v=db07f6f1"></script>
 <script src="js/telas/hoje.js?v=50206fd4"></script>

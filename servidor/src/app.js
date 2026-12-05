@@ -75,15 +75,18 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
   }
 
   /* Situação da assinatura, igual a js/dominio/assinatura.js no site. */
+  /* Quem libera o uso é pago_ate: cartão cadastrado (cobre os 7 dias grátis), pagamento em dia ou cortesia.
+     Conta sem cartão ("sem_plano") só lê, até escolher o plano. */
   function situacao(a, dono) {
     const n = agora().getTime();
     const pago = a && a.pago_ate ? new Date(a.pago_ate).getTime() : 0;
     const teste = a && a.teste_ate ? new Date(a.teste_ate).getTime() : 0;
-    const estado = pago > n ? "ativa" : teste > n ? "teste" : "vencida";
-    return { estado, acesso: Boolean(dono) || estado !== "vencida" };
+    const estado = pago > n ? (teste > n && a.plano !== "cortesia" && a.status !== "teste" ? "teste" : "ativa")
+      : !a || a.status === "teste" ? "sem_plano" : "vencida";
+    return { estado, acesso: Boolean(dono) || estado === "ativa" || estado === "teste" };
   }
 
-  const assinaturaDe = empresaId => banco.um("select plano, status, teste_ate, pago_ate, criado from assinaturas where empresa_id = $1", [empresaId]);
+  const assinaturaDe = empresaId => banco.um("select plano, status, teste_ate, pago_ate, teste_usado, mp_assinatura, criado from assinaturas where empresa_id = $1", [empresaId]);
 
   /* ---------- quem está chamando ---------- */
   async function exigirLogin(ctx) {
@@ -100,6 +103,7 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
   async function exigirAcessoGravacao(u) {
     exigirPapel(u, "admin", "funcionario");
     const s = situacao(await assinaturaDe(u.empresa_id), u.dono_sistema);
+    if (s.estado === "sem_plano" && !s.acesso) erro(402, "Escolha o plano e cadastre o cartão para começar os 7 dias grátis.", "SEM_PLANO");
     if (!s.acesso) erro(402, "Sua assinatura venceu: assine para voltar a lançar.", "ASSINATURA_VENCIDA");
   }
 
@@ -117,10 +121,10 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
   /* Login */
   rota("POST", "/api/auth/cadastro", async ctx => {
     if (!seg.emailPorIp.conferir(ctx.ip)) erro(429, "Muitas tentativas. Espere alguns minutos.", "LIMITE");
-    const { email: e, senha, nome, empresa } = await lerCorpo(ctx.req);
+    const { email: e, senha, nome, empresa, plano } = await lerCorpo(ctx.req);
     if (!emailValido(e)) erro(400, "Escreva um e-mail válido.");
     if (!senhaValida(senha)) erro(400, `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.`);
-    const u = await contas.cadastrar({ email: e, senha, nome, empresa });
+    const u = await contas.cadastrar({ email: e, senha, nome, empresa, plano: PLANOS[plano] ? plano : null });
     if (u) {
       await auditar("conta_criada", { usuario: { id: u.id, empresa_id: u.empresa_id }, ip: ctx.ip });
       await mandarLink(u.id, u.email, "confirmar");
@@ -299,10 +303,28 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     if (!mp.configurado) erro(503, "O pagamento ainda não foi configurado. Fale com o suporte.");
     const { plano } = await lerCorpo(ctx.req);
     if (!PLANOS[plano]) erro(400, "Plano inválido.");
-    const pre = await mp.chamar("/preapproval", { method: "POST", body: JSON.stringify(pedidoAssinatura(plano, u.empresa_id, u.email, SITE + "?assinatura=ok")) });
+    const a = await assinaturaDe(u.empresa_id);
+    const s = situacao(a, false);
+    if ((s.estado === "ativa" || s.estado === "teste") && a.status === "ativa") erro(409, "Sua assinatura já está ativa. Para trocar de plano, cancele a atual primeiro.");
+    // 7 dias grátis só na primeira vez; quem já usou o teste é cobrado na hora
+    const pedido = pedidoAssinatura(plano, u.empresa_id, u.email, SITE + "?assinatura=ok", !(a && a.teste_usado), agora());
+    const pre = await mp.chamar("/preapproval", { method: "POST", body: JSON.stringify(pedido) });
     await banco.q("update assinaturas set mp_assinatura = $2, atualizado = now() where empresa_id = $1", [u.empresa_id, String(pre.id)]);
     await auditar("pagamento_iniciado", { usuario: u, detalhes: { plano }, ip: ctx.ip });
     return { corpo: { url: pre.init_point } };
+  });
+
+  /* Cancelar: o Mercado Pago para de cobrar; o acesso vale até o fim do que já foi pago (ou do teste). */
+  rota("POST", "/api/assinatura/cancelar", async ctx => {
+    const u = await exigirLogin(ctx);
+    exigirPapel(u, "admin");
+    const a = await assinaturaDe(u.empresa_id);
+    if (!a || !a.mp_assinatura || a.status !== "ativa") erro(400, "Não há assinatura ativa para cancelar.");
+    if (!mp.configurado) erro(503, "O pagamento ainda não foi configurado. Fale com o suporte.");
+    await mp.chamar(`/preapproval/${encodeURIComponent(a.mp_assinatura)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
+    await banco.q("update assinaturas set status = 'cancelada', atualizado = now() where empresa_id = $1", [u.empresa_id]);
+    await auditar("assinatura_cancelada_pelo_cliente", { usuario: u, ip: ctx.ip });
+    return { corpo: { ok: true } };
   });
 
   /* Aviso do Mercado Pago. Sempre relê a assinatura na API com o nosso token: aviso falso não libera ninguém. */
@@ -322,9 +344,10 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     const m = mudancaDaAssinatura(await mp.chamar(`/preapproval/${encodeURIComponent(preId)}`), agora());
     if (m) {
       await banco.q(`update assinaturas set plano = $2, status = $3, mp_assinatura = $4,
-                     pago_ate = coalesce($5::timestamptz, pago_ate), atualizado = now()
+                     pago_ate = coalesce($5::timestamptz, pago_ate), teste_ate = coalesce($6::timestamptz, teste_ate),
+                     teste_usado = teste_usado or $7, atualizado = now()
                      where empresa_id = $1 or mp_assinatura = $4`,
-        [m.empresa_id, m.plano, m.status, m.mp_assinatura, m.pago_ate || null]);
+        [m.empresa_id, m.plano, m.status, m.mp_assinatura, m.pago_ate || null, m.teste_ate || null, Boolean(m.teste_usado)]);
       await auditar("assinatura_" + m.status, { empresaId: m.empresa_id, detalhes: { plano: m.plano, pago_ate: m.pago_ate }, ip: ctx.ip });
     }
     return { corpo: { ok: true } };
@@ -351,7 +374,7 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     const { dias } = await lerCorpo(ctx.req);
     if (!Number.isInteger(dias) || dias < 1 || dias > 3660) erro(400, "Escolha de 1 a 3660 dias.");
     const r = await banco.q(`update assinaturas set pago_ate = greatest(coalesce(pago_ate, now()), now()) + make_interval(days => $2),
-        plano = case when plano = 'teste' then 'cortesia' else plano end, status = 'ativa', atualizado = now()
+        plano = case when status = 'teste' then 'cortesia' else plano end, teste_ate = least(teste_ate, now()), status = 'ativa', atualizado = now()
       where empresa_id = $1`, [id, dias]);
     if (!r.rowCount) erro(404, "Empresa não encontrada.");
     await auditar("admin_liberou_dias", { usuario: u, empresaId: id, entidade: "empresa", entidadeId: id, detalhes: { dias }, ip: ctx.ip });

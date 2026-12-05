@@ -2,8 +2,10 @@
 // "Verify JWT" (o aviso do Mercado Pago não manda login; a função confere quem é quem).
 //
 // Dois jeitos de chamar:
-// 1. Pelo site, com a pessoa logada: { "plano": "mensal" | "anual" }
-//    cria a assinatura no Mercado Pago e devolve { url } do pagamento.
+// 1. Pelo site, com a pessoa logada:
+//    { "plano": "mensal" | "anual" } cria a assinatura (7 dias grátis na primeira vez:
+//    o cartão é cadastrado agora e a primeira cobrança fica para o 8º dia) e devolve { url };
+//    { "acao": "cancelar" } cancela no Mercado Pago (acesso vale até o fim do que já pagou).
 // 2. Pelo Mercado Pago (Webhooks > "Planos e assinaturas"), no endereço
 //    https://SEU-PROJETO.supabase.co/functions/v1/assinatura?origem=mp
 //    lê a assinatura no Mercado Pago e libera ou marca como cancelada.
@@ -67,9 +69,22 @@ async function assinar(req: Request) {
   const { data: { user } } = await admin.auth.getUser(jwt);
   if (!user) return resposta({ erro: "Entre na sua conta para assinar." }, 401);
   if (!env("MP_ACCESS_TOKEN")) return resposta({ erro: "O pagamento ainda não foi configurado. Fale com o suporte." }, 503);
-  const { plano } = await req.json().catch(() => ({}));
+  const { plano, acao } = await req.json().catch(() => ({}));
+  const { data: a } = await admin.from("assinaturas").select("status, pago_ate, teste_usado, mp_assinatura").eq("user_id", user.id).maybeSingle();
+  const emDia = a && a.status === "ativa" && a.pago_ate && Date.parse(a.pago_ate) > Date.now();
+
+  // Cancelar: o Mercado Pago para de cobrar; o acesso vale até o fim do que já foi pago (ou do teste).
+  if (acao === "cancelar") {
+    if (!a || !a.mp_assinatura || a.status !== "ativa") return resposta({ erro: "Não há assinatura ativa para cancelar." }, 400);
+    await mp(`/preapproval/${encodeURIComponent(a.mp_assinatura)}`, { method: "PUT", body: JSON.stringify({ status: "cancelled" }) });
+    await admin.from("assinaturas").update({ status: "cancelada", atualizado: new Date().toISOString() }).eq("user_id", user.id);
+    return resposta({ ok: true });
+  }
+
+  if (emDia) return resposta({ erro: "Sua assinatura já está ativa. Para trocar de plano, cancele a atual primeiro." }, 409);
   const voltar = SITE() + "?assinatura=ok";
-  const pre = await mp("/preapproval", { method: "POST", body: JSON.stringify(pedidoAssinatura(plano, user, voltar)) });
+  // 7 dias grátis só na primeira vez; quem já usou o teste é cobrado na hora
+  const pre = await mp("/preapproval", { method: "POST", body: JSON.stringify(pedidoAssinatura(plano, user, voltar, !(a && a.teste_usado))) });
   await admin.from("assinaturas").update({ mp_assinatura: String(pre.id), atualizado: new Date().toISOString() }).eq("user_id", user.id);
   return resposta({ url: pre.init_point });
 }

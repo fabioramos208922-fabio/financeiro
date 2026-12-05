@@ -45,14 +45,17 @@ function navegador(base) {
   return { chamar, cookies, get csrf() { return csrf; }, set csrf(v) { csrf = v; } };
 }
 
-/* Cria a conta, confirma pelo link do e-mail e entra. */
-async function contaPronta(ctx, email = "dono@empresa.com", senha = "senha-forte-1", empresa = "Padaria") {
+/* Cria a conta, confirma pelo link do e-mail e entra. comCartao: simula o cartão já cadastrado
+   no Mercado Pago (7 dias grátis), que é o que libera gravar. */
+async function contaPronta(ctx, email = "dono@empresa.com", senha = "senha-forte-1", empresa = "Padaria", comCartao = true) {
   const nav = navegador(ctx.base);
   await nav.chamar("POST", "/api/auth/cadastro", { email, senha, empresa });
   const link = [...ctx.enviados].reverse().find(e => e.para === email && e.tipo === "confirmar").link;
   await nav.chamar("POST", "/api/auth/confirmar", { token: new URL(link).searchParams.get("confirmar") });
   const r = await nav.chamar("POST", "/api/auth/login", { email, senha });
   if (r.status !== 200) throw new Error("login falhou: " + JSON.stringify(r.corpo));
+  if (comCartao) await ctx.banco.q(`update assinaturas set status = 'ativa', teste_usado = true, teste_ate = now() + interval '7 days',
+    pago_ate = now() + interval '10 days' where empresa_id = (select empresa_id from usuarios where email = $1)`, [email]);
   return nav;
 }
 

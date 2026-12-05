@@ -139,3 +139,21 @@ input[type=email],input[type=password]{background:var(--surface2);border:1px sol
 #p-admin > .card-h{margin:0}
 #p-admin .card-h input{max-width:260px}
 .tab[hidden]{display:none!important}
+
+/* ---------- plano no cadastro e teste grátis com cartão ---------- */
+.lg-planos{margin:16px 0 0;padding:0;border:0;min-width:0}
+.lg-planos[hidden]{display:none}
+.lg-planos legend{margin:0 0 8px 4px;padding:0;font-size:13px;font-weight:600}
+.lg-plano-op{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lg-plano{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;border:1px solid rgb(255 217 138/.25);background:rgb(255 255 255/.04);cursor:pointer;transition:border-color .15s,background .15s}
+.lg-plano input{position:absolute;opacity:0;pointer-events:none}
+.lg-plano b{font-size:14px}
+.lg-plano span{font-size:13px;opacity:.85}
+.lg-plano em{font-style:normal;font-size:11px;font-weight:700;color:var(--ouro,#e8b960)}
+.lg-plano:has(input:checked){border-color:var(--ouro,#e8b960);background:rgb(232 185 96/.12);box-shadow:0 0 24px -10px var(--ouro,#e8b960)}
+.lg-plano:has(input:focus-visible){outline:2px solid var(--ouro,#e8b960);outline-offset:2px}
+.lg-aviso{margin:10px 4px 0;font-size:12px;line-height:1.45;opacity:.85}
+#telaLogin .lg-planos legend,#telaLogin .lg-plano,#telaLogin .lg-aviso{color:#fff}
+.planos-gratis{margin:0;padding:10px 14px;border-radius:12px;border:1px solid var(--accent);background:var(--accent-soft);font-size:.86rem;line-height:1.45}
+.planos-gratis[hidden]{display:none}
+.plano.escolhido{border-color:var(--accent);box-shadow:0 0 30px -12px var(--accent)}

@@ -32,78 +32,109 @@ async function carregarAssinatura() {
   mostrarAssinatura();
 }
 
+const plural = n => `${n} ${n === 1 ? "dia" : "dias"}`;
+const precoPlano = p => (PLANOS_ANKORIX[p] ? `${fmt(PLANOS_ANKORIX[p].valor)}${p === "anual" ? "/ano" : "/mês"}` : "");
+let planosAbertosSozinho = false;
+
 function mostrarAssinatura() {
   if (assinatura === undefined) return;
   const s = situacaoAssinatura(assinatura);
-  somenteLeitura = !ehAdmin && (s.estado === "vencida" || papelConta === "somente_leitura");
+  const semPlano = !ehAdmin && s.estado === "sem_plano";
+  somenteLeitura = !ehAdmin && (s.estado === "vencida" || semPlano || papelConta === "somente_leitura");
   document.body.classList.toggle("so-leitura", somenteLeitura);
 
-  // selo na barra lateral
+  // selo no topo
   const selo = $("#assinSelo");
-  const plural = n => `${n} ${n === 1 ? "dia" : "dias"}`;
   let txt = "";
   if (ehAdmin) txt = "";
-  else if (s.estado === "teste") txt = `Teste grátis: ${plural(s.dias)}`;
+  else if (semPlano) txt = "Escolher plano · 7 dias grátis";
+  else if (s.estado === "teste") txt = s.cancelada ? `Teste acaba em ${plural(s.dias)}` : `Teste grátis: ${plural(s.dias)}`;
   else if (s.estado === "vencida") txt = "Assinatura vencida · Assinar";
   else if (s.cancelada && s.dias <= 10) txt = `Assinatura acaba em ${plural(s.dias)}`;
   selo.hidden = !txt;
   selo.textContent = txt;
   selo.classList.toggle("bad", s.estado === "vencida");
 
+  // faixa de só leitura
   $("#leituraBar").hidden = !somenteLeitura;
-  const soPapel = papelConta === "somente_leitura" && s.estado !== "vencida";
+  const soPapel = papelConta === "somente_leitura" && s.estado !== "vencida" && !semPlano;
   $("#leituraTxt").innerHTML = soPapel ? "<b>Acesso só de leitura.</b> Você pode ver tudo, mas quem lança é o administrador da empresa."
+    : semPlano ? "<b>Falta só escolher o plano.</b> Os 7 primeiros dias são grátis e você pode cancelar antes de ser cobrado."
     : "<b>Seu acesso venceu.</b> Seus dados continuam guardados e você pode ver tudo. Para lançar de novo, assine.";
+  $("#leituraAssinar").textContent = semPlano ? "Escolher plano" : "Ver planos";
   $("#leituraAssinar").hidden = soPapel;
 
   // cartão em Configurações
   $("#cfAssin").hidden = false;
   const plano = NOME_PLANO[assinatura && assinatura.plano] || "—";
+  const valor = precoPlano(assinatura && assinatura.plano);
   $("#cfAssinTxt").innerHTML = ehAdmin ? "Você é <b>administrador</b>: acesso liberado sempre."
-    : s.estado === "teste" ? `Você está no <b>teste grátis</b>. Faltam <b>${plural(s.dias)}</b> (até ${dataCurta(s.ate)}).`
+    : semPlano ? "Falta escolher o plano e cadastrar o cartão. Os <b>7 primeiros dias são grátis</b>."
+    : s.estado === "teste" && s.cancelada ? `Assinatura <b>cancelada</b>: você usa até <b>${dataCurta(s.ate)}</b> e não será cobrado.`
+    : s.estado === "teste" ? `<b>Teste grátis</b> até <b>${dataCurta(s.ate)}</b>. Depois, o plano <b>${esc(plano)}</b> (${valor}) é cobrado no cartão automaticamente. Cancele antes, se não quiser continuar.`
     : s.estado === "ativa" ? `Plano <b>${esc(plano)}</b> ${s.cancelada ? "cancelado: o acesso vale" : "ativo, renova"} até <b>${dataCurta(s.ate)}</b>.`
     : `Sua assinatura venceu em ${dataCurta(s.ate)}. Seus dados continuam guardados; assine para voltar a lançar.`;
   // o botão fica sempre: quem assina confere o plano, quem testa vê os preços, o admin vê a tela dos clientes
-  $("#cfAssinBtn").textContent = !ehAdmin && s.estado !== "ativa" ? "Assinar" : "Ver planos";
+  $("#cfAssinBtn").textContent = semPlano ? "Escolher plano" : !ehAdmin && s.estado === "vencida" ? "Assinar" : "Ver planos";
+  $("#cfCancelar").hidden = ehAdmin || s.cancelada || !(s.estado === "teste" || s.estado === "ativa") || !PLANOS_ANKORIX[assinatura && assinatura.plano];
 
   $("#t-admin").hidden = !ehAdmin;
   if (ehAdmin && adminLinhas === null) carregarAdmin();
+
+  // conta nova: os planos abrem sozinhos, uma vez, logo depois de entrar
+  if (semPlano && !planosAbertosSozinho && !$("#mdPlanos").classList.contains("on")) { planosAbertosSozinho = true; abrirPlanos(); }
 }
 
 /* ---------- planos e pagamento ---------- */
 function abrirPlanos() {
   const s = situacaoAssinatura(assinatura);
-  const plano = assinatura && NOME_PLANO[assinatura.plano];
+  const plano = assinatura && assinatura.plano;
+  const comTeste = !(assinatura && assinatura.teste_usado);
+  const primeira = dataCurta(new Date(Date.now() + DIAS_TESTE * UM_DIA).toISOString());
+  const assinando = !ehAdmin && (s.estado === "ativa" || s.estado === "teste") && !s.cancelada && PLANOS_ANKORIX[plano];
+  $("#plTitulo").textContent = !ehAdmin && s.estado === "sem_plano" ? "Escolha seu plano" : "Planos do Ankorix";
   $("#plTexto").textContent = ehAdmin ? "Prévia: é assim que seus clientes veem os planos. Você é administrador e não precisa assinar."
+    : assinando && s.estado === "teste" ? `Você está nos 7 dias grátis até ${dataCurta(s.ate)}. Depois, o plano ${NOME_PLANO[plano]} é cobrado automaticamente no cartão.`
+    : assinando ? `Seu plano agora: ${NOME_PLANO[plano]}, renova em ${dataCurta(s.ate)}.`
     : s.estado === "vencida" ? "Seu acesso venceu. Seus dados estão guardados: assine e continue de onde parou."
-    : s.estado === "ativa" && !s.cancelada ? `Seu plano agora: ${plano || "ativo"}, renova em ${dataCurta(s.ate)}. Para trocar ou cancelar, use o Mercado Pago.`
-    : s.estado === "teste" ? `Você está no teste grátis até ${dataCurta(s.ate)}. Assine quando quiser: nada muda nos seus dados.`
-    : "Escolha como quer pagar. Cancele quando quiser, direto no Mercado Pago.";
-  const assinando = !ehAdmin && s.estado === "ativa" && !s.cancelada && assinatura;
+    : comTeste ? `Use 7 dias grátis. Você cadastra o cartão no Mercado Pago agora e a primeira cobrança só acontece em ${primeira}. Cancele antes e não paga nada.`
+    : "Escolha como quer pagar. Cancele quando quiser.";
   $$("[data-plano]").forEach(b => {
-    const atual = assinando && assinatura.plano === b.dataset.plano;
-    b.textContent = atual ? "Seu plano atual" : `Assinar ${b.dataset.plano}`;
+    const p = b.dataset.plano;
+    const atual = assinando && plano === p;
+    b.textContent = atual ? "Seu plano atual" : assinando ? `Trocar para ${p}` : comTeste ? "Começar 7 dias grátis" : `Assinar ${p}`;
     b.disabled = Boolean(atual);
+    // o plano escolhido no cadastro aparece em destaque
+    b.closest(".plano").classList.toggle("escolhido", !assinando && plano === p);
   });
+  $("#plGratis").hidden = !comTeste || Boolean(assinando) || ehAdmin;
+  $("#plFechar").textContent = !ehAdmin && s.estado === "sem_plano" ? "Depois" : "Fechar";
   abrirModal("#mdPlanos");
 }
 
+/* Chama a função "assinatura" (Supabase) ou o servidor próprio. */
+async function pedirAssinatura(corpo) {
+  if (servidorLigado) return api("POST", corpo.acao === "cancelar" ? "/api/assinatura/cancelar" : "/api/assinatura/pagar", corpo);
+  const { data, error } = await sb.functions.invoke("assinatura", { body: corpo });
+  if (error) {
+    let msg = "";
+    try { msg = (await error.context.json()).erro; } catch (e) { /* sem corpo */ }
+    throw new Error(msg || "O pagamento não respondeu. Tente de novo em instantes.");
+  }
+  if (data && data.erro) throw new Error(data.erro);
+  return data || {};
+}
+
 async function assinar(plano, botao) {
-  if (ehAdmin) { toast("Prévia do administrador: aqui o cliente iria para o pagamento no Mercado Pago."); return; }
+  if (ehAdmin) { toast("Prévia do administrador: aqui o cliente iria cadastrar o cartão no Mercado Pago."); return; }
   if (!sb && !servidorLigado) return;
   const antes = botao.textContent;
   botao.disabled = true;
   botao.textContent = "Abrindo o Mercado Pago…";
   try {
-    if (servidorLigado) { location.href = (await api("POST", "/api/assinatura/pagar", { plano })).url; return; }
-    const { data, error } = await sb.functions.invoke("assinatura", { body: { plano } });
-    if (error) {
-      let msg = "";
-      try { msg = (await error.context.json()).erro; } catch (e) { /* sem corpo */ }
-      throw new Error(msg || "O pagamento não respondeu. Tente de novo em instantes.");
-    }
-    if (!data || !data.url) throw new Error((data && data.erro) || "O Mercado Pago não devolveu o link de pagamento.");
-    location.href = data.url;
+    const r = await pedirAssinatura({ plano });
+    if (!r.url) throw new Error("O Mercado Pago não devolveu o link de pagamento.");
+    location.href = r.url;
   } catch (e) {
     toast(e.message);
     botao.disabled = false;
@@ -111,21 +142,41 @@ async function assinar(plano, botao) {
   }
 }
 
+function cancelarAssinatura() {
+  const s = situacaoAssinatura(assinatura);
+  const texto = s.estado === "teste"
+    ? `Você ainda está no teste grátis: cancelando agora, nada será cobrado. Pode usar até ${dataCurta(s.ate)}.`
+    : `As próximas cobranças param. Você continua usando até ${dataCurta(s.ate)}, que já está pago.`;
+  confirmar("Cancelar a assinatura?", texto, async () => {
+    try {
+      await pedirAssinatura({ acao: "cancelar" });
+      toast("Assinatura cancelada. Nada mais será cobrado.");
+    } catch (e) { toast(e.message); }
+    await carregarAssinatura();
+  });
+}
+
 $$("[data-plano]").forEach(b => { b.onclick = () => assinar(b.dataset.plano, b); });
 $("#plFechar").onclick = () => fecharModal("#mdPlanos");
 $("#assinSelo").onclick = abrirPlanos;
 $("#cfAssinBtn").onclick = abrirPlanos;
+$("#cfCancelar").onclick = cancelarAssinatura;
 $("#leituraAssinar").onclick = abrirPlanos;
 
 /* Volta do Mercado Pago: a liberação chega pelo aviso, alguns segundos depois. */
 function voltouDoPagamento() {
   if (!new URLSearchParams(buscaInicial).has("assinatura")) return;
   history.replaceState(null, "", location.pathname + location.hash);
-  toast("Recebemos sua assinatura. A liberação chega em alguns instantes.");
+  planosAbertosSozinho = true;
+  toast("Cartão recebido. A liberação chega em alguns instantes.");
   let vezes = 0;
   const conferir = setInterval(async () => {
     await carregarAssinatura();
-    if (++vezes >= 12 || situacaoAssinatura(assinatura).estado === "ativa") clearInterval(conferir);
+    const e = situacaoAssinatura(assinatura).estado;
+    if (++vezes >= 12 || e === "ativa" || e === "teste") {
+      clearInterval(conferir);
+      if (e === "teste") toast("Pronto! Seus 7 dias grátis começaram.");
+    }
   }, 5000);
 }
 
@@ -133,7 +184,7 @@ function voltouDoPagamento() {
 function bloquearLeitura(e) {
   e.preventDefault();
   e.stopImmediatePropagation();
-  if (papelConta === "somente_leitura") { toast("Seu acesso é só de leitura. Peça ao administrador da empresa."); return; }
+  if (papelConta === "somente_leitura" && situacaoAssinatura(assinatura).estado !== "sem_plano") { toast("Seu acesso é só de leitura. Peça ao administrador da empresa."); return; }
   $$(".modal-bg.on").forEach(m => { if (m.id !== "mdPlanos") fecharModal("#" + m.id); });
   abrirPlanos();
 }
@@ -161,6 +212,7 @@ async function carregarAdmin() {
 
 function chipSituacao(l) {
   const s = situacaoAssinatura(l);
+  if (s.estado === "sem_plano") return `<span class="chip mut">Sem cartão</span>`;
   if (s.estado === "teste") return `<span class="chip warn">Teste · ${s.dias}d</span>`;
   if (s.estado === "vencida") return `<span class="chip out">Vencida</span>`;
   if (s.cancelada) return `<span class="chip mut">Cancelada · ${s.dias}d</span>`;
@@ -173,7 +225,7 @@ function renderAdmin() {
   $("#admTiles").innerHTML =
     tile("Empresas cadastradas", String(r.total), `${r.novas30} nos últimos 30 dias`) +
     tile("Assinantes ativos", String(r.ativas), r.cortesia ? `${r.cortesia} de cortesia` : "pagando em dia", "pos") +
-    tile("Em teste grátis", String(r.teste), "podem virar assinantes") +
+    tile("Em teste grátis", String(r.teste), r.semPlano ? `${r.semPlano} sem cartão ainda` : "com cartão cadastrado") +
     tile("Receita por mês", fmt(r.receita), `vencidas: ${r.vencidas} · usaram na semana: ${r.usaram7}`);
   const busca = norm($("#admBusca").value || "");
   const linhas = adminLinhas.filter(l => !busca || norm(`${l.empresa || ""} ${l.email || ""}`).includes(busca));

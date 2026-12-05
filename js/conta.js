@@ -59,11 +59,12 @@ function colecaoSupabase(uid) {
 /* ---------- tela de login ---------- */
 const MODOS_LOGIN = {
   entrar:  { titulo: "Entrar", texto: "Use seu e-mail e senha para ver o seu caixa.", botao: "Entrar", senha: "current-password", troca: "Criar conta" },
-  criar:   { titulo: "Criar conta", texto: "Cada conta tem o seu próprio caixa. Ninguém mais vê os seus lançamentos.", botao: "Criar conta", senha: "new-password", troca: "Já tenho conta" },
+  criar:   { titulo: "Criar conta", texto: "Escolha o plano e use 7 dias grátis. Cada conta tem o seu próprio caixa.", botao: "Criar conta e começar grátis", senha: "new-password", troca: "Já tenho conta" },
   esqueci: { titulo: "Esqueci a senha", texto: "Enviamos um link para você criar uma senha nova.", botao: "Enviar link", senha: null, troca: "Voltar" },
   nova:    { titulo: "Senha nova", texto: "Escolha a nova senha da sua conta.", botao: "Salvar senha", senha: "new-password", troca: null },
 };
 let modoLogin = "entrar";
+const planoEscolhido = () => (document.querySelector("input[name=lgPlano]:checked") || {}).value || "mensal";
 
 function modoDoLogin(m, msg) {
   modoLogin = m;
@@ -77,6 +78,7 @@ function modoDoLogin(m, msg) {
   $("#lgSenha").value = "";
   verSenha(false);
   $("#lgEsqueci").hidden = m !== "entrar";
+  $("#lgPlanos").hidden = m !== "criar";
   $("#lgOutro").hidden = !c.troca;
   $$("[data-provedor]").forEach(b => { b.hidden = !provedorLigado(b.dataset.provedor) || m !== "entrar" && m !== "criar"; });
   $("#lgTrocaTxt").textContent = c.troca || "";
@@ -151,7 +153,7 @@ function pedirLogin(modo, msg) {
         }
         let r;
         if (modoLogin === "entrar") r = await sb.auth.signInWithPassword({ email, password: senha });
-        else if (modoLogin === "criar") r = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: endereco } });
+        else if (modoLogin === "criar") r = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: endereco, data: { plano: planoEscolhido() } } });
         else if (modoLogin === "esqueci") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: endereco });
         else r = await sb.auth.updateUser({ password: senha });
         if (r.error) throw r.error;
@@ -160,7 +162,7 @@ function pedirLogin(modo, msg) {
         if (modoLogin === "criar" && !r.data.session) {
           modoDoLogin("entrar");
           $("#lgEmail").value = email;
-          avisoLogin("Conta criada! Abra o link que enviamos para " + email + " e depois entre aqui.", true);
+          avisoLogin("Conta criada! Abra o link que enviamos para " + email + ". Ao entrar, você cadastra o cartão e começa os 7 dias grátis.", true);
           return;
         }
         const { data } = await sb.auth.getSession();
@@ -186,10 +188,10 @@ async function loginServidor(email, senha) {
     return api("GET", "/api/eu");
   }
   if (modoLogin === "criar") {
-    await api("POST", "/api/auth/cadastro", { email, senha });
+    await api("POST", "/api/auth/cadastro", { email, senha, plano: planoEscolhido() });
     modoDoLogin("entrar");
     $("#lgEmail").value = email;
-    avisoLogin("Conta criada! Abra o link que enviamos para " + email + " e depois entre aqui. Veja também o spam.", true);
+    avisoLogin("Conta criada! Abra o link que enviamos para " + email + " (veja também o spam). Ao entrar, você cadastra o cartão e começa os 7 dias grátis.", true);
     return null;
   }
   if (modoLogin === "esqueci") {
