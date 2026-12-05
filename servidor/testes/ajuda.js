@@ -49,7 +49,7 @@ function navegador(base) {
    no Mercado Pago (7 dias grátis), que é o que libera gravar. */
 async function contaPronta(ctx, email = "dono@empresa.com", senha = "senha-forte-1", empresa = "Padaria", comCartao = true) {
   const nav = navegador(ctx.base);
-  await nav.chamar("POST", "/api/auth/cadastro", { email, senha, empresa });
+  await nav.chamar("POST", "/api/auth/cadastro", { email, senha, empresa, termos: "2026-12-04" });
   const link = [...ctx.enviados].reverse().find(e => e.para === email && e.tipo === "confirmar").link;
   await nav.chamar("POST", "/api/auth/confirmar", { token: new URL(link).searchParams.get("confirmar") });
   const r = await nav.chamar("POST", "/api/auth/login", { email, senha });

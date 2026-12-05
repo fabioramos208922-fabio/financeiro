@@ -12,8 +12,13 @@ test.afterEach(async () => { await ctx.parar(); });
 test("cadastro: só entra depois de confirmar o e-mail; senha guardada com bcrypt", async () => {
   const nav = navegador(ctx.base);
   let r = await nav.chamar("POST", "/api/auth/cadastro", { email: "Ana@Loja.com", senha: "senha-forte-1", empresa: "Loja da Ana", plano: "anual" });
+  assert.equal(r.status, 400, "sem aceitar os termos não cria a conta");
+  assert.equal(r.corpo.codigo, "SEM_ACEITE");
+  r = await nav.chamar("POST", "/api/auth/cadastro", { email: "Ana@Loja.com", senha: "senha-forte-1", empresa: "Loja da Ana", plano: "anual", termos: "2026-12-04" });
   assert.equal(r.status, 202);
-  const u = await ctx.banco.um("select senha_hash, papel, email from usuarios");
+  const u = await ctx.banco.um("select senha_hash, papel, email, termos_versao, termos_aceitos from usuarios");
+  assert.equal(u.termos_versao, "2026-12-04");
+  assert.ok(u.termos_aceitos);
   assert.equal(u.email, "ana@loja.com");
   assert.equal(u.papel, "admin");
   assert.match(u.senha_hash, /^\$2[aby]\$12\$/);
@@ -50,8 +55,8 @@ test("cadastro: só entra depois de confirmar o e-mail; senha guardada com bcryp
 
 test("cadastro repetido responde igual e não revela a conta", async () => {
   const nav = navegador(ctx.base);
-  const a = await nav.chamar("POST", "/api/auth/cadastro", { email: "x@y.com", senha: "senha-forte-1" });
-  const b = await nav.chamar("POST", "/api/auth/cadastro", { email: "x@y.com", senha: "outra-senha-2" });
+  const a = await nav.chamar("POST", "/api/auth/cadastro", { email: "x@y.com", senha: "senha-forte-1", termos: "2026-12-04" });
+  const b = await nav.chamar("POST", "/api/auth/cadastro", { email: "x@y.com", senha: "outra-senha-2", termos: "2026-12-04" });
   assert.deepEqual([a.status, a.corpo], [b.status, b.corpo]);
   assert.equal((await ctx.banco.um("select count(*)::int n from usuarios")).n, 1);
 });

@@ -65,6 +65,9 @@ const MODOS_LOGIN = {
 };
 let modoLogin = "entrar";
 const planoEscolhido = () => (document.querySelector("input[name=lgPlano]:checked") || {}).value || "mensal";
+/* Versão dos Termos de Uso e da Política de Privacidade (termos.html e privacidade.html).
+   Mude junto com a data das páginas: fica guardada na conta como prova do aceite. */
+const TERMOS_VERSAO = "2026-12-04";
 
 function modoDoLogin(m, msg) {
   modoLogin = m;
@@ -142,6 +145,7 @@ function pedirLogin(modo, msg) {
       const email = $("#lgEmail").value.trim(), senha = $("#lgSenha").value;
       if (modoLogin !== "nova" && !/^\S+@\S+\.\S+$/.test(email)) { avisoLogin("Escreva um e-mail válido."); return; }
       if (MODOS_LOGIN[modoLogin].senha && senha.length < senhaMinima()) { avisoLogin(`A senha precisa ter pelo menos ${senhaMinima()} caracteres.`); return; }
+      if (modoLogin === "criar" && !$("#lgAceite").checked) { avisoLogin("Para criar a conta, marque que leu e aceita os Termos de Uso e a Política de Privacidade."); return; }
       travar(true);
       $("#lgBotaoTxt").textContent = "Aguarde";
       avisoLogin("");
@@ -153,7 +157,7 @@ function pedirLogin(modo, msg) {
         }
         let r;
         if (modoLogin === "entrar") r = await sb.auth.signInWithPassword({ email, password: senha });
-        else if (modoLogin === "criar") r = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: endereco, data: { plano: planoEscolhido() } } });
+        else if (modoLogin === "criar") r = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: endereco, data: { plano: planoEscolhido(), termos: TERMOS_VERSAO } } });
         else if (modoLogin === "esqueci") r = await sb.auth.resetPasswordForEmail(email, { redirectTo: endereco });
         else r = await sb.auth.updateUser({ password: senha });
         if (r.error) throw r.error;
@@ -188,7 +192,7 @@ async function loginServidor(email, senha) {
     return api("GET", "/api/eu");
   }
   if (modoLogin === "criar") {
-    await api("POST", "/api/auth/cadastro", { email, senha, plano: planoEscolhido() });
+    await api("POST", "/api/auth/cadastro", { email, senha, plano: planoEscolhido(), termos: TERMOS_VERSAO });
     modoDoLogin("entrar");
     $("#lgEmail").value = email;
     avisoLogin("Conta criada! Abra o link que enviamos para " + email + " (veja também o spam). Ao entrar, você cadastra o cartão e começa os 7 dias grátis.", true);

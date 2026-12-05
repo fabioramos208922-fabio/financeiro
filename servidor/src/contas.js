@@ -21,14 +21,15 @@ function criarContas(banco) {
   const { q, um, transacao } = banco;
 
   /* Conta nova: cria a empresa, a pessoa como admin e guarda o plano escolhido (o cartão vem depois, no Mercado Pago). */
-  async function cadastrar({ email, senha, nome, empresa, plano }) {
+  async function cadastrar({ email, senha, nome, empresa, plano, termos }) {
     const e = email.trim().toLowerCase();
     return transacao(async t => {
       if (await t.um("select 1 from usuarios where email = $1", [e])) return null;
       const emp = await t.um("insert into empresas (nome) values ($1) returning id", [String(empresa || "").trim().slice(0, 120) || "Meu negócio"]);
       await t.q("insert into assinaturas (empresa_id, plano) values ($1, $2)", [emp.id, plano || "teste"]);
-      return t.um(`insert into usuarios (empresa_id, nome, email, senha_hash, papel) values ($1, $2, $3, $4, 'admin')
-                   returning id, empresa_id, email`, [emp.id, String(nome || "").trim().slice(0, 120) || null, e, await bcrypt.hash(senha, 12)]);
+      return t.um(`insert into usuarios (empresa_id, nome, email, senha_hash, papel, termos_versao, termos_aceitos)
+                   values ($1, $2, $3, $4, 'admin', $5, now())
+                   returning id, empresa_id, email`, [emp.id, String(nome || "").trim().slice(0, 120) || null, e, await bcrypt.hash(senha, 12), termos]);
     });
   }
 

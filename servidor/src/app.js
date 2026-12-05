@@ -121,10 +121,12 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
   /* Login */
   rota("POST", "/api/auth/cadastro", async ctx => {
     if (!seg.emailPorIp.conferir(ctx.ip)) erro(429, "Muitas tentativas. Espere alguns minutos.", "LIMITE");
-    const { email: e, senha, nome, empresa, plano } = await lerCorpo(ctx.req);
+    const { email: e, senha, nome, empresa, plano, termos } = await lerCorpo(ctx.req);
     if (!emailValido(e)) erro(400, "Escreva um e-mail válido.");
     if (!senhaValida(senha)) erro(400, `A senha precisa ter pelo menos ${SENHA_MIN} caracteres.`);
-    const u = await contas.cadastrar({ email: e, senha, nome, empresa, plano: PLANOS[plano] ? plano : null });
+    // versão dos Termos de Uso e da Política de Privacidade aceita na tela (fica guardada como prova)
+    if (typeof termos !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(termos)) erro(400, "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.", "SEM_ACEITE");
+    const u = await contas.cadastrar({ email: e, senha, nome, empresa, plano: PLANOS[plano] ? plano : null, termos });
     if (u) {
       await auditar("conta_criada", { usuario: { id: u.id, empresa_id: u.empresa_id }, ip: ctx.ip });
       await mandarLink(u.id, u.email, "confirmar");
