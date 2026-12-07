@@ -36,12 +36,23 @@ const plural = n => `${n} ${n === 1 ? "dia" : "dias"}`;
 const precoPlano = p => (PLANOS_ANKORIX[p] ? `${fmt(PLANOS_ANKORIX[p].valor)}${p === "anual" ? "/ano" : "/mês"}` : "");
 let planosAbertosSozinho = false;
 
+/* Dias liberados pelo admin (cortesia): usa tudo, sem tela de planos. */
+const ehCortesia = (a, s) => Boolean(a) && a.plano === "cortesia" && s.estado === "ativa";
+
 function mostrarAssinatura() {
   if (assinatura === undefined) return;
   const s = situacaoAssinatura(assinatura);
   const semPlano = !ehAdmin && s.estado === "sem_plano";
+  const cortesia = !ehAdmin && ehCortesia(assinatura, s);
+  const estavaTravado = somenteLeitura;
   somenteLeitura = !ehAdmin && (s.estado === "vencida" || semPlano || papelConta === "somente_leitura");
   document.body.classList.toggle("so-leitura", somenteLeitura);
+
+  // o admin liberou dias enquanto a pessoa estava com o app aberto: fecha os planos e avisa
+  if (estavaTravado && !somenteLeitura) {
+    if ($("#mdPlanos").classList.contains("on")) fecharModal("#mdPlanos");
+    toast(cortesia ? `Seu acesso foi liberado até ${dataCurta(s.ate)}. Pode usar tudo!` : "Seu acesso foi liberado. Pode usar tudo!");
+  }
 
   // selo no topo
   const selo = $("#assinSelo");
@@ -50,6 +61,7 @@ function mostrarAssinatura() {
   else if (semPlano) txt = "Escolher plano · 7 dias grátis";
   else if (s.estado === "teste") txt = s.cancelada ? `Teste acaba em ${plural(s.dias)}` : `Teste grátis: ${plural(s.dias)}`;
   else if (s.estado === "vencida") txt = "Assinatura vencida · Assinar";
+  else if (cortesia) txt = s.dias <= 3 ? `Acesso liberado: ${plural(s.dias)}` : "";
   else if (s.cancelada && s.dias <= 10) txt = `Assinatura acaba em ${plural(s.dias)}`;
   selo.hidden = !txt;
   selo.textContent = txt;
@@ -70,6 +82,7 @@ function mostrarAssinatura() {
   const valor = precoPlano(assinatura && assinatura.plano);
   $("#cfAssinTxt").innerHTML = ehAdmin ? "Você é <b>administrador</b>: acesso liberado sempre."
     : semPlano ? "Falta escolher o plano e cadastrar o cartão. Os <b>7 primeiros dias são grátis</b>."
+    : cortesia ? `Seu acesso foi <b>liberado</b> até <b>${dataCurta(s.ate)}</b>. Pode usar tudo normalmente, sem escolher plano.`
     : s.estado === "teste" && s.cancelada ? `Assinatura <b>cancelada</b>: você usa até <b>${dataCurta(s.ate)}</b> e não será cobrado.`
     : s.estado === "teste" ? `<b>Teste grátis</b> até <b>${dataCurta(s.ate)}</b>. Depois, o plano <b>${esc(plano)}</b> (${valor}) é cobrado no cartão automaticamente. Cancele antes, se não quiser continuar.`
     : s.estado === "ativa" ? `Plano <b>${esc(plano)}</b> ${s.cancelada ? "cancelado: o acesso vale" : "ativo, renova"} até <b>${dataCurta(s.ate)}</b>.`
@@ -92,8 +105,10 @@ function abrirPlanos() {
   const comTeste = !(assinatura && assinatura.teste_usado);
   const primeira = dataCurta(new Date(Date.now() + DIAS_TESTE * UM_DIA).toISOString());
   const assinando = !ehAdmin && (s.estado === "ativa" || s.estado === "teste") && !s.cancelada && PLANOS_ANKORIX[plano];
+  const cortesia = !ehAdmin && ehCortesia(assinatura, s);
   $("#plTitulo").textContent = !ehAdmin && s.estado === "sem_plano" ? "Escolha seu plano" : "Planos do Ankorix";
   $("#plTexto").textContent = ehAdmin ? "Prévia: é assim que seus clientes veem os planos. Você é administrador e não precisa assinar."
+    : cortesia ? `Seu acesso está liberado até ${dataCurta(s.ate)} e você não precisa assinar agora. Se quiser, já pode escolher um plano para quando acabar.`
     : assinando && s.estado === "teste" ? `Você está nos 7 dias grátis até ${dataCurta(s.ate)}. Depois, o plano ${NOME_PLANO[plano]} é cobrado automaticamente no cartão.`
     : assinando ? `Seu plano agora: ${NOME_PLANO[plano]}, renova em ${dataCurta(s.ate)}.`
     : s.estado === "vencida" ? "Seu acesso venceu. Seus dados estão guardados: assine e continue de onde parou."
@@ -107,7 +122,7 @@ function abrirPlanos() {
     // o plano escolhido no cadastro aparece em destaque
     b.closest(".plano").classList.toggle("escolhido", !assinando && plano === p);
   });
-  $("#plGratis").hidden = !comTeste || Boolean(assinando) || ehAdmin;
+  $("#plGratis").hidden = !comTeste || Boolean(assinando) || ehAdmin || cortesia;
   $("#plFechar").textContent = !ehAdmin && s.estado === "sem_plano" ? "Depois" : "Fechar";
   abrirModal("#mdPlanos");
 }
@@ -181,9 +196,23 @@ function voltouDoPagamento() {
 }
 
 /* ---------- modo só leitura: vê tudo, mas não lança ---------- */
-function bloquearLeitura(e) {
+let ultimaConferida = 0;
+/* Busca a assinatura de novo (no máximo a cada 15 s): pega os dias que o admin liberou sem precisar recarregar. */
+async function reconferirAssinatura(forcar) {
+  if (!forcar && Date.now() - ultimaConferida < 15000) return;
+  ultimaConferida = Date.now();
+  await carregarAssinatura();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && somenteLeitura) reconferirAssinatura(); });
+window.addEventListener("focus", () => { if (somenteLeitura) reconferirAssinatura(); });
+setInterval(() => { if (somenteLeitura && !document.hidden) reconferirAssinatura(); }, 60000);
+
+async function bloquearLeitura(e) {
   e.preventDefault();
   e.stopImmediatePropagation();
+  // antes de mostrar os planos, confere se o admin não liberou dias nesse meio tempo
+  await reconferirAssinatura(true);
+  if (!somenteLeitura) return; // liberado: o aviso já apareceu, é só tentar de novo
   if (papelConta === "somente_leitura" && situacaoAssinatura(assinatura).estado !== "sem_plano") { toast("Seu acesso é só de leitura. Peça ao administrador da empresa."); return; }
   $$(".modal-bg.on").forEach(m => { if (m.id !== "mdPlanos") fecharModal("#" + m.id); });
   abrirPlanos();
