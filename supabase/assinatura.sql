@@ -86,7 +86,7 @@ begin
   if dias is null or dias < 1 or dias > 3660 then raise exception 'dias inválidos'; end if;
   update assinaturas
      set pago_ate = greatest(coalesce(pago_ate, now()), now()) + make_interval(days => dias),
-         plano = case when status = 'teste' then 'cortesia' else plano end,
+         plano = case when status = 'ativa' and plano in ('mensal', 'anual') and coalesce(pago_ate, '-infinity') > now() then plano else 'cortesia' end,
          teste_ate = least(teste_ate, now()),
          status = 'ativa', atualizado = now()
    where user_id = alvo;
