@@ -211,3 +211,16 @@ input[type=text],input[type=date],input[type=month],select{background:var(--surf
 .pc-data small{display:block;color:var(--muted);font-size:.72rem}
 .pc-val{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:420px){.pc-grande b{font-size:1.7rem}.pc-mini{grid-template-columns:1fr 1fr}.pc-mini div:last-child{grid-column:1/-1}}
+
+/* Integrações (MCP) em Configurações */
+.ig-linha{display:flex;gap:8px;align-items:stretch}
+.ig-linha input{flex:1;min-width:0}
+.ig-linha input[readonly]{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85rem}
+.ig-nova{display:grid;gap:8px;margin-top:14px;padding:14px;border-radius:12px;border:1px solid var(--in);background:var(--in-soft)}
+.ig-nova[hidden]{display:none}
+.ig-chaves{list-style:none;margin:0;padding:0}
+.ig-chaves li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ig-chaves li .ig-info{flex:1;min-width:0}
+.ig-chaves li .ig-info small{display:block;color:var(--muted);font-size:.78rem}
+.ig-chaves li.revogada{opacity:.55}
+@media (max-width:520px){.ig-linha{flex-direction:column}}

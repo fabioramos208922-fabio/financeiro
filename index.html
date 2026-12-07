@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css?v=2317e22a">
 <link rel="stylesheet" href="css/layout.css?v=ac09f83c">
-<link rel="stylesheet" href="css/componentes.css?v=964c6920">
+<link rel="stylesheet" href="css/componentes.css?v=df249505">
 <link rel="stylesheet" href="css/futurista.css?v=ea021b86">
 <link rel="stylesheet" href="css/completo.css?v=37d28028">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
@@ -303,6 +303,18 @@
         <div id="cbEnvios"></div>
       </div>
     </div>
+    <div class="card" id="igCard" hidden>
+      <div class="card-h"><h2>Integrações (MCP)</h2><span class="sp"></span><span class="chip">Somente leitura</span></div>
+      <p class="small muted" style="margin-top:0">Deixa outro sistema, como o seu CRM ou o Claude, <b>consultar</b> o seu caixa: saldo, contas a pagar e a receber, resultado do mês, projeção e quanto cada cliente deve. A chave só lê: ninguém consegue lançar, mudar ou apagar nada com ela.</p>
+      <div class="f"><label for="igUrl">Endereço do servidor MCP</label><div class="ig-linha"><input type="text" id="igUrl" readonly><button type="button" class="btn" id="igCopiarUrl">Copiar</button></div></div>
+      <div class="f" style="margin-top:12px"><label for="igNome">Nova chave</label><div class="ig-linha"><input type="text" id="igNome" maxlength="60" placeholder="Para quem é? Ex.: CRM Torrinha" autocomplete="off"><button type="button" class="btn pri" id="igGerar">Gerar chave</button></div></div>
+      <div class="ig-nova" id="igNova" hidden>
+        <b>Chave criada. Copie e guarde agora: ela não aparece de novo.</b>
+        <div class="ig-linha"><input type="text" id="igChave" readonly><button type="button" class="btn pri" id="igCopiarChave">Copiar chave</button></div>
+        <span class="small muted">No CRM, ela vai em ALIVIO_MCP_TOKEN. O passo a passo está em docs/INTEGRACAO-MCP.md.</span>
+      </div>
+      <div id="igLista" style="margin-top:14px"></div>
+    </div>
     <div class="card">
       <div class="card-h"><h2>Regras aprendidas</h2><span class="sp"></span><span class="small muted">Criadas quando você confirma uma importação</span></div>
       <div id="regras"></div>
@@ -593,10 +605,11 @@
 <script src="js/telas/configuracoes.js?v=65f0c527"></script>
 <script src="js/telas/extrato.js?v=25b47f9a"></script>
 <script src="js/telas/contatos.js?v=7ccf6679"></script>
+<script src="js/telas/integracoes.js?v=7e885482"></script>
 <script src="js/telas/cobranca.js?v=77c392d7"></script>
 <script src="js/telas/imposto.js?v=b2fd2f88"></script>
 <script src="js/telas/metas.js?v=bda3cfc1"></script>
 <script src="js/telas/relatorios.js?v=06e7c553"></script>
-<script src="js/app.js?v=a6b14491"></script>
+<script src="js/app.js?v=cafe2088"></script>
 </body>
 </html>

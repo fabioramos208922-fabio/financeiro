@@ -363,3 +363,78 @@ return {situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`)
   eq(await mpr.avisoAutentico(`ts=111,v1=${v1}`, "req", "123", "seg"), true);
   eq(await mpr.avisoAutentico(`ts=111,v1=${v1}`, "req", "124", "seg"), false);
 });
+
+test("integração MCP: dominio.js em dia, protocolo e números iguais aos do site", async () => {
+  const ger = require("./gerar-mcp-dominio.js");
+  eq(fs.readFileSync(ger.destino, "utf8"), ger.gerar(), "rode node testes/gerar-mcp-dominio.js");
+  const m = await import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase", "functions", "mcp", "ferramentas.js")).href);
+  const agora = new Date("2026-12-07T15:00:00Z"), hoje = m.hojeBrasil(agora);
+  eq(hoje, "2026-12-07");
+  eq(m.hojeBrasil(new Date("2026-12-08T02:00:00Z")), "2026-12-07", "23h no Brasil ainda é o mesmo dia");
+  const demo = d.enriquecerDemo(d.gerarDemo(hoje));
+  const cliente = { id: "c-mcp", nome: "Pousada Serra Azul", tipo: "cliente", tel: "(75) 99876-5432" };
+  demo.cfg.contatos = [...(demo.cfg.contatos || []), cliente];
+  demo.itens.push({ id: "x1", tipo: "entrada", status: "previsto", valor: 300, data: "2026-12-01", forma: "pix", contatoId: "c-mcp", desc: "Passeio grupo" });
+  demo.itens.push({ id: "x2", tipo: "entrada", status: "previsto", valor: 450, data: "2026-12-20", forma: "pix", contatoId: "c-mcp", desc: "Passeio grupo", parcela: "2/2" });
+  // como o site guarda: cfg + um documento por mês
+  const porMes = {};
+  for (const l of demo.itens) (porMes[l.data.slice(0, 7)] = porMes[l.data.slice(0, 7)] || []).push(l);
+  const linhas = [{ id: "_conta", dados: {} }, { id: "cfg", dados: demo.cfg }, ...Object.entries(porMes).map(([mk, itens]) => ({ id: "m-" + mk, dados: { itens } }))];
+  const dados = m.montarDados(linhas);
+  eq(dados.itens.length, demo.itens.length);
+  const carregar = async () => dados;
+  const chamar = async (name, args = {}) => (await m.tratarMensagem({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, carregar, agora)).result;
+
+  // protocolo
+  const ini = await m.tratarMensagem({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, carregar, agora);
+  eq([ini.result.protocolVersion, ini.result.serverInfo.name, !!ini.result.capabilities.tools], ["2025-03-26", "alivio", true]);
+  eq(await m.tratarMensagem({ jsonrpc: "2.0", method: "notifications/initialized" }, carregar, agora), null);
+  const lista = (await m.tratarMensagem({ jsonrpc: "2.0", id: 2, method: "tools/list" }, carregar, agora)).result.tools;
+  eq(lista.map(t => t.name), ["resumo_financeiro", "contas_a_receber", "contas_a_pagar", "lancamentos", "resultado_do_mes", "projecao_de_caixa", "situacao_do_cliente"]);
+  assert(lista.every(t => t.annotations.readOnlyHint === true && t.inputSchema.type === "object"));
+  eq((await m.tratarMensagem({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "apagar_tudo" } }, carregar, agora)).error.code, -32602);
+  eq((await m.tratarMensagem({ jsonrpc: "2.0", id: 4, method: "resources/list" }, carregar, agora)).error.code, -32601);
+  eq((await m.tratarMensagem({ foo: 1 }, carregar, agora)).error.code, -32600);
+  assert((await chamar("lancamentos", { de: "2026-12-01" })).isError, "sem ate");
+  assert((await chamar("lancamentos", { de: "2026-01-01", ate: "2027-06-01" })).isError, "período longo");
+  assert((await chamar("contas_a_pagar", { limite: 999 })).isError);
+  assert((await chamar("resumo_financeiro", { hack: 1 })).isError, "parâmetro desconhecido");
+
+  // números iguais aos do site
+  const cfg = dados.cfg, itens = dados.itens;
+  const med = d.mediaVendas(itens, hoje), comImp = itens.concat(d.impostoEstimado(itens, cfg.imposto, hoje, med));
+  const res = (await chamar("resumo_financeiro")).structuredContent;
+  eq(res.saldo_hoje, d.saldoRealizado(itens, cfg, hoje));
+  const fimMes = "2026-12-31", aMes = d.analisa(d.serie(comImp, cfg, hoje, hoje, fimMes, med));
+  eq(res.previsao_fim_do_mes, { data: fimMes, saldo: aMes.fim.v });
+  const a30 = d.analisa(d.serie(comImp, cfg, hoje, hoje, "2027-01-06", med));
+  eq(res.menor_saldo_30_dias, { data: a30.min.d, saldo: a30.min.v });
+  const rm = d.resumoMes(d.itensResultado(itens, cfg.imposto, hoje, cfg.saldoData), "2026-12");
+  eq(res.mes_atual.resultado, Math.round(rm.resultado * 100) / 100);
+  const rmes = (await chamar("resultado_do_mes", { mes: "2026-11" })).structuredContent;
+  const rn = d.resumoMes(d.itensResultado(itens, cfg.imposto, hoje, cfg.saldoData), "2026-11");
+  eq([rmes.entradas, rmes.saidas], [Math.round(rn.entradas * 100) / 100, Math.round(rn.saidas * 100) / 100]);
+  const proj = (await chamar("projecao_de_caixa", { dias: 30 })).structuredContent;
+  eq(proj.menor_saldo, res.menor_saldo_30_dias);
+  eq(proj.pontos.length, 31);
+  eq((await chamar("projecao_de_caixa", { dias: 180 })).structuredContent.observacao, "pontos semanais");
+  const rec = (await chamar("contas_a_receber", { limite: 5 })).structuredContent;
+  eq(rec.total, Math.round(itens.filter(l => l.status === "previsto" && l.tipo === "entrada").reduce((a, l) => a + l.valor, 0) * 100) / 100);
+  assert(rec.contas.length <= 5 && rec.contas.every((c, i, arr) => !i || arr[i - 1].data <= c.data));
+  const lan = (await chamar("lancamentos", { de: "2026-12-01", ate: "2026-12-31", busca: "passeio" })).structuredContent;
+  eq(lan.quantidade, 2);
+  eq(lan.lancamentos[0].contato, "Pousada Serra Azul");
+
+  // cliente pelo telefone (com +55 e sem máscara) ou pelo nome
+  for (const busca of [{ telefone: "+55 75 99876-5432" }, { telefone: "75998765432" }, { nome: "serra azul" }]) {
+    const c = (await chamar("situacao_do_cliente", busca)).structuredContent;
+    eq([c.encontrados, c.contatos[0].a_receber, c.contatos[0].atrasado, c.contatos[0].em_aberto.length], [1, 750, 300, 2], JSON.stringify(busca));
+    eq(c.contatos[0].em_aberto[0].vencido, true);
+  }
+  eq((await chamar("situacao_do_cliente", { telefone: "11 91111-2222" })).structuredContent.encontrados, 0);
+  assert((await chamar("situacao_do_cliente", {})).isError);
+  // conta vazia: responde sem quebrar
+  const vazio = m.montarDados([{ id: "_conta", dados: {} }]);
+  const rv = (await m.tratarMensagem({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "resumo_financeiro", arguments: {} } }, async () => vazio, agora)).result.structuredContent;
+  eq([rv.saldo_hoje, rv.a_receber.total, rv.situacao], [0, 0, "saudável"]);
+});
