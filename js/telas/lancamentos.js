@@ -56,7 +56,8 @@ function atualizarForm() {
   $("#lnClassLb").textContent = mTipo === "entrada" ? "Forma de recebimento" : "Categoria da despesa";
   $$("#segTipo button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === mTipo));
   $$("#segStatus button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === mStatus));
-  $("#lnRepWrap").style.display = mStatus === "previsto" && !edit ? "" : "none";
+  $("#lnRepWrap").style.display = !edit ? "" : "none";
+  atualizarParcelas();
   atualizarDica();
 }
 
@@ -68,6 +69,7 @@ function atualizarDica() {
   let t = "";
   if (mTipo === "entrada" && v === "credito") t = 'Venda no crédito: o dinheiro costuma cair dias depois. Para a projeção ficar certa, lance como "Vai acontecer" na data em que a maquininha repassa.';
   else if (mTipo === "entrada" && v === "fiado" && mStatus === "realizado") t = "Use quando alguém paga uma venda feita antes (fiado). Entra no caixa na data informada.";
+  else if (!edit && $("#lnRep").value !== "1" && mStatus === "realizado") t = 'O que tem data até hoje entra como "já aconteceu"; o resto fica previsto e dá baixa quando pagar ou receber.';
   else if (mStatus === "previsto") t = mTipo === "entrada"
     ? 'Fica como "a receber". Quando o dinheiro entrar, clique em Recebi ou importe o extrato, que dá baixa sozinho.'
     : 'Fica como "a pagar". Quando pagar, clique em Paguei ou importe o extrato, que dá baixa sozinho.';
@@ -90,6 +92,10 @@ function abrirLanc(l) {
   $("#lnData").value = l ? l.data : HOJE;
   $("#lnDesc").value = (l && l.desc) || "";
   $("#lnRep").value = "1";
+  $("#lnPcN").value = "10";
+  $("#lnPcModo").value = "total";
+  $("#lnPcEntrada").value = $("#lnPcJuros").value = $("#lnPcPrimeira").value = "";
+  $("#lnPcInt").value = "m";
   $("#lnContato").value = l ? nomeContato(l) : "";
   $("#lnTodos").checked = false;
   $("#lnTodosWrap").hidden = !l || !proximosDaSerie(l).length;
@@ -124,14 +130,55 @@ function salvarLanc(e) {
     }
     toast(proximos.length ? `${proximos.length + 1} lançamentos atualizados` : "Lançamento atualizado");
   } else {
-    const lista = gerarRepeticoes(mStatus === "previsto" ? $("#lnRep").value : "1", data, valor);
+    const codigo = $("#lnRep").value;
+    let lista;
+    if (codigo === "pc") {
+      const plano = lerParcelamento(valor, data);
+      if (plano.erro) { toast(plano.erro); return; }
+      lista = plano.lista;
+    } else lista = gerarRepeticoes(codigo, data, valor);
     const grupo = lista.length > 1 ? uid() : undefined;
-    for (const x of lista) saveItem({ ...base, ...x, id: uid(), grupo });
-    toast(lista.length > 1 ? `${lista.length} lançamentos criados, de ${dBRy(data)} a ${dBRy(lista[lista.length - 1].data)}` : "Lançamento salvo");
+    // "Já aconteceu" com parcelas: o que já venceu entra como feito, o resto fica previsto
+    for (const x of lista) saveItem({ ...base, ...x, status: mStatus === "realizado" && x.data <= HOJE ? "realizado" : "previsto", id: uid(), grupo });
+    toast(lista.length > 1 ? `${lista.length} lançamentos criados, de ${dBRy(lista[0].data)} a ${dBRy(lista[lista.length - 1].data)}` : "Lançamento salvo");
   }
   fecharModal("#mdLanc");
   render();
 }
+
+/* ---------- parcelamento completo ---------- */
+function lerParcelamento(valor, data) {
+  const entrada = $("#lnPcEntrada").value.trim() ? Math.abs(parseBR($("#lnPcEntrada").value)) : 0;
+  const juros = $("#lnPcJuros").value.trim() ? parseBR($("#lnPcJuros").value) : 0;
+  if (isNaN(entrada)) return { erro: "Entrada inválida. Exemplo: 200,00" };
+  if (isNaN(juros) || juros < 0) return { erro: "Juros inválidos. Exemplo: 2,5" };
+  const intervalo = $("#lnPcInt").value, n = Number($("#lnPcN").value);
+  // sem data escolhida: com entrada, a 1ª parcela fica um intervalo depois; sem entrada, na própria data
+  const pulo = intervalo === "s" ? addDays(data, 7) : intervalo === "q" ? addDays(data, 15) : addMonths(data, 1);
+  const primeira = $("#lnPcPrimeira").value || (entrada > 0 ? pulo : data);
+  return planoParcelas({ valor, modo: $("#lnPcModo").value, n, entrada, juros, intervalo, data, primeira });
+}
+
+function atualizarParcelas() {
+  const ligado = !edit && $("#lnRep").value === "pc";
+  $("#lnParcWrap").hidden = !ligado;
+  if (!ligado) return;
+  const valor = arred(Math.abs(parseBR($("#lnValor").value))), data = $("#lnData").value || HOJE;
+  const caixa = $("#lnPcResumo");
+  if (!valor) { caixa.innerHTML = "Digite o valor para ver as parcelas."; return; }
+  const p = lerParcelamento(valor, data);
+  if (p.erro) { caixa.innerHTML = `<span class="pc-erro">${esc(p.erro)}</span>`; return; }
+  const parcelas = p.lista.filter(x => x.parcela !== "entrada"), ent = p.lista.find(x => x.parcela === "entrada");
+  const iguais = parcelas.every(x => x.valor === parcelas[0].valor);
+  const cabeca = `${ent ? `Entrada de <b>${fmt(ent.valor)}</b> + ` : ""}<b>${parcelas.length}x</b> de <b>${fmt(p.parcela)}</b>${iguais ? "" : " (centavos ajustados)"}`;
+  const juros = p.juros > 0 ? ` · juros de <b>${fmt(p.juros)}</b>` : "";
+  caixa.innerHTML = `<div class="pc-tot">${cabeca} = total <b>${fmt(p.total)}</b>${juros}</div>
+    De ${dBRy(p.lista[0].data)} a ${dBRy(p.lista[p.lista.length - 1].data)}.
+    <ol>${p.lista.map(x => `<li>${x.parcela === "entrada" ? "Entrada" : "Parcela " + esc(x.parcela)}: ${dBRy(x.data)} · ${fmt(x.valor)}</li>`).join("")}</ol>`;
+}
+["#lnRep", "#lnPcN", "#lnPcModo", "#lnPcEntrada", "#lnPcJuros", "#lnPcInt", "#lnPcPrimeira", "#lnValor", "#lnData"]
+  .forEach(s => $(s).addEventListener("input", atualizarParcelas));
+$("#lnRep").addEventListener("change", () => { atualizarParcelas(); atualizarDica(); });
 
 $("#segTipo").addEventListener("click", e => {
   const b = e.target.closest("button");

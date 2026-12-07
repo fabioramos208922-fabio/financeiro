@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css?v=e11c7409">
 <link rel="stylesheet" href="css/layout.css?v=ac09f83c">
-<link rel="stylesheet" href="css/componentes.css?v=20e214d7">
+<link rel="stylesheet" href="css/componentes.css?v=1df3dbb8">
 <link rel="stylesheet" href="css/futurista.css?v=ea021b86">
 <link rel="stylesheet" href="css/completo.css?v=37d28028">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
@@ -364,7 +364,18 @@
       <div class="f full"><label for="lnDesc">Descrição</label><input type="text" id="lnDesc" placeholder="Ex.: Venda balcão, conta de luz, fornecedor X"></div>
       <div class="f full"><label for="lnContato">Cliente ou fornecedor (opcional)</label><input type="text" id="lnContato" list="listaContatos" autocomplete="off" placeholder="Escolha ou digite um nome novo"><datalist id="listaContatos"></datalist></div>
       <div class="f full"><label for="lnClassTxt" id="lnClassLb">Forma de recebimento</label><input type="text" id="lnClassTxt" data-combo maxlength="40" autocomplete="off" placeholder="Escreva ou escolha"><select id="lnClass" hidden></select></div>
-      <div class="f full" id="lnRepWrap"><label for="lnRep">Repetir ou parcelar</label><select id="lnRep"><option value="1">Só uma vez</option><optgroup label="Repetir todo mês, mesmo valor"><option value="m3">Por 3 meses</option><option value="m6">Por 6 meses</option><option value="m12">Por 12 meses</option></optgroup><optgroup label="Repetir toda semana, mesmo valor"><option value="s4">Por 4 semanas</option><option value="s12">Por 12 semanas</option></optgroup><optgroup label="Parcelar: divide o valor total"><option value="p2">Em 2 vezes</option><option value="p3">Em 3 vezes</option><option value="p4">Em 4 vezes</option><option value="p5">Em 5 vezes</option><option value="p6">Em 6 vezes</option><option value="p8">Em 8 vezes</option><option value="p10">Em 10 vezes</option><option value="p12">Em 12 vezes</option></optgroup></select></div>
+      <div class="f full" id="lnRepWrap"><label for="lnRep">Repetir ou parcelar</label><select id="lnRep"><option value="1">Só uma vez</option><optgroup label="Repetir todo mês, mesmo valor"><option value="m3">Por 3 meses</option><option value="m6">Por 6 meses</option><option value="m12">Por 12 meses</option></optgroup><optgroup label="Repetir toda semana, mesmo valor"><option value="s4">Por 4 semanas</option><option value="s12">Por 12 semanas</option></optgroup><optgroup label="Parcelar"><option value="pc">Parcelamento completo (entrada, juros, até 120x)</option><option value="p2">Em 2 vezes</option><option value="p3">Em 3 vezes</option><option value="p4">Em 4 vezes</option><option value="p5">Em 5 vezes</option><option value="p6">Em 6 vezes</option><option value="p8">Em 8 vezes</option><option value="p10">Em 10 vezes</option><option value="p12">Em 12 vezes</option></optgroup></select></div>
+      <div class="full pc-box" id="lnParcWrap" hidden>
+        <div class="fg">
+          <div class="f"><label for="lnPcN">Quantas parcelas</label><input type="text" id="lnPcN" inputmode="numeric" maxlength="3" value="10"></div>
+          <div class="f"><label for="lnPcModo">O valor digitado é</label><select id="lnPcModo"><option value="total">O total da compra</option><option value="parcela">O valor de cada parcela</option></select></div>
+          <div class="f"><label for="lnPcEntrada">Entrada (opcional)</label><input type="text" id="lnPcEntrada" inputmode="decimal" placeholder="0,00"></div>
+          <div class="f"><label for="lnPcJuros">Juros ao mês % (opcional)</label><input type="text" id="lnPcJuros" inputmode="decimal" placeholder="0"></div>
+          <div class="f"><label for="lnPcInt">Intervalo</label><select id="lnPcInt"><option value="m">Todo mês</option><option value="q">A cada 15 dias</option><option value="s">Toda semana</option></select></div>
+          <div class="f"><label for="lnPcPrimeira">1ª parcela em</label><input type="date" id="lnPcPrimeira"></div>
+        </div>
+        <div class="pc-resumo" id="lnPcResumo"></div>
+      </div>
       <label class="switch full" for="lnTodos" id="lnTodosWrap" hidden><input type="checkbox" id="lnTodos"> <span>Aplicar também aos próximos em aberto desta série (a data de cada um não muda)</span></label>
     </div>
     <p class="small muted" id="lnDica" style="margin:0"></p>
@@ -538,7 +549,7 @@
 <script src="js/dominio/classificacao.js?v=1f19aa3e"></script>
 <script src="js/dominio/demo.js?v=6d301012"></script>
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
-<script src="js/dominio/gestao.js?v=a0afe0c5"></script>
+<script src="js/dominio/gestao.js?v=4be6716f"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
 <script src="js/dominio/assinatura.js?v=c958c335"></script>
 <script src="js/util.js?v=2afab847"></script>
@@ -556,7 +567,7 @@
 <script src="js/telas/painel.js?v=98aede6e"></script>
 <script src="js/telas/projecao.js?v=3ed4121b"></script>
 <script src="js/telas/personalizadas.js?v=2f97867c"></script>
-<script src="js/telas/lancamentos.js?v=2e49bbbc"></script>
+<script src="js/telas/lancamentos.js?v=7da367d3"></script>
 <script src="js/telas/resultado.js?v=7aab943b"></script>
 <script src="js/telas/configuracoes.js?v=c8aa507e"></script>
 <script src="js/telas/extrato.js?v=25b47f9a"></script>

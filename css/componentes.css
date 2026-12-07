@@ -160,3 +160,12 @@ input[type=text],input[type=date],input[type=month],select{background:var(--surf
 .cb-item summary::before{content:"›";color:var(--muted);transition:transform .15s}
 .cb-item[open] summary::before{transform:rotate(90deg)}
 .cb-msg{white-space:pre-wrap;font:13px/1.5 var(--body);background:var(--surface2);border-radius:12px;padding:12px 14px;margin:8px 0 10px}
+
+/* Parcelamento completo no formulário de lançamento */
+.pc-box{display:grid;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.pc-box[hidden]{display:none}
+.pc-resumo{font-size:.85rem;color:var(--muted)}
+.pc-resumo b{color:inherit}
+.pc-resumo .pc-tot{font-size:.95rem;color:var(--display, inherit);margin-bottom:6px}
+.pc-resumo ol{margin:6px 0 0;padding-left:20px;max-height:150px;overflow:auto}
+.pc-resumo .pc-erro{color:var(--out)}

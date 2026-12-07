@@ -44,6 +44,38 @@ function gerarRepeticoes(codigo, data, valor) {
   })).filter(x => x.valor > 0);
 }
 
+/* Parcelamento completo.
+   o = { valor, modo: "total" | "parcela", n, entrada, juros (% ao mês), intervalo: "m" | "q" | "s", data, primeira }
+   modo "total": o valor é o preço total; tira a entrada e divide o resto (com juros, parcela fixa pela tabela Price).
+   modo "parcela": o valor já é o de cada parcela.
+   A entrada fica na data do lançamento; as parcelas começam em "primeira".
+   Devolve { lista: [{ data, valor, parcela }], total, parcela, juros } ou { erro }. */
+const MAX_PARCELAS = 120;
+function planoParcelas(o) {
+  const n = Math.round(Number(o.n));
+  if (!(n >= 1 && n <= MAX_PARCELAS)) return { erro: `Escolha de 1 a ${MAX_PARCELAS} parcelas.` };
+  const valor = arred(Math.abs(Number(o.valor) || 0)), entrada = arred(Math.max(0, Number(o.entrada) || 0));
+  const taxa = Math.max(0, Number(o.juros) || 0) / 100;
+  if (!valor) return { erro: "Digite o valor." };
+  if (taxa > 0.5) return { erro: "Juros muito altos: confira a taxa ao mês." };
+  let parcelas;
+  if (o.modo === "parcela") parcelas = Array(n).fill(valor);
+  else {
+    const financiado = arred(valor - entrada);
+    if (financiado <= 0) return { erro: "A entrada precisa ser menor que o valor total." };
+    parcelas = taxa > 0
+      ? Array(n).fill(arred(financiado * taxa / (1 - Math.pow(1 + taxa, -n))))
+      : dividirParcelas(financiado, n);
+  }
+  const primeira = o.primeira || o.data;
+  const quando = k => o.intervalo === "s" ? addDays(primeira, 7 * k) : o.intervalo === "q" ? addDays(primeira, 15 * k) : addMonths(primeira, k);
+  const lista = entrada > 0 ? [{ data: o.data, valor: entrada, parcela: "entrada" }] : [];
+  parcelas.forEach((v, k) => lista.push({ data: quando(k), valor: v, parcela: `${k + 1}/${n}` }));
+  const total = arred(lista.reduce((s, x) => s + x.valor, 0));
+  const semJuros = o.modo === "parcela" ? total : valor;
+  return { lista, total, parcela: parcelas[0], juros: arred(Math.max(0, total - semJuros)) };
+}
+
 /* Separa um previsto em parte paga e restante. */
 function dividirBaixa(l, valor, hoje, novoId) {
   return {

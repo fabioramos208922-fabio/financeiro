@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -89,6 +89,19 @@ test("parcelas não perdem centavos e repetições respeitam o calendário", () 
   eq(d.gerarRepeticoes("s4", "2026-01-31", 5)[1], { data: "2026-02-07", valor: 5, parcela: undefined });
   eq(d.gerarRepeticoes("p3", "2026-01-10", 100)[2].parcela, "3/3");
   eq(d.gerarRepeticoes("1", "2026-01-10", 100).length, 1);
+  // parcelamento completo
+  let pc = d.planoParcelas({ valor: 1000, modo: "total", n: 10, data: "2026-01-31", primeira: "2026-01-31", intervalo: "m" });
+  eq(pc.lista.length, 10); eq(pc.total, 1000); eq(pc.juros, 0); eq(pc.lista[1].data, "2026-02-28"); eq(pc.lista[9].parcela, "10/10");
+  pc = d.planoParcelas({ valor: 1000, modo: "total", n: 3, entrada: 100, data: "2026-01-10", primeira: "2026-02-10", intervalo: "m" });
+  eq(pc.lista.map(x => [x.data, x.valor, x.parcela]), [["2026-01-10", 100, "entrada"], ["2026-02-10", 300, "1/3"], ["2026-03-10", 300, "2/3"], ["2026-04-10", 300, "3/3"]]);
+  pc = d.planoParcelas({ valor: 1000, modo: "total", n: 12, juros: 2, data: "2026-01-10", primeira: "2026-01-10", intervalo: "m" });
+  eq(pc.parcela, 94.56); eq(pc.total, 1134.72); eq(pc.juros, 134.72);
+  pc = d.planoParcelas({ valor: 50, modo: "parcela", n: 4, entrada: 20, data: "2026-01-10", primeira: "2026-01-17", intervalo: "s" });
+  eq(pc.total, 220); eq(pc.lista[4].data, "2026-02-07");
+  eq(d.planoParcelas({ valor: 100, modo: "total", n: 2, data: "2026-01-10", primeira: "2026-01-10", intervalo: "q" }).lista[1].data, "2026-01-25");
+  assert(d.planoParcelas({ valor: 100, modo: "total", n: 2, entrada: 100, data: "2026-01-10" }).erro);
+  assert(d.planoParcelas({ valor: 100, n: 0, data: "2026-01-10" }).erro);
+  assert(d.planoParcelas({ valor: 100, n: 121, data: "2026-01-10" }).erro);
 });
 test("baixa parcial mantém o total", () => {
   const { feito, resto } = d.dividirBaixa({ id: "x", valor: 100.1, status: "previsto", data: "2026-01-01" }, 30.05, "2026-02-01", "n");
