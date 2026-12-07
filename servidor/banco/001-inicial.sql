@@ -1,10 +1,10 @@
--- Ankorix: banco próprio (PostgreSQL 16+). Aplicado por scripts/migrar.js, uma vez só.
+-- Alívio: banco próprio (PostgreSQL 16+). Aplicado por scripts/migrar.js, uma vez só.
 -- Mesmo desenho de segurança do CRM: senha com bcrypt, sessão e renovação guardadas
 -- só como hash SHA-256, CSRF por sessão, papéis por empresa e trilha de auditoria.
 
 create extension if not exists pgcrypto;
 
--- Cada cliente do Ankorix é uma empresa. Os dados ficam presos a ela, não à pessoa.
+-- Cada cliente do Alívio é uma empresa. Os dados ficam presos a ela, não à pessoa.
 create table empresas (
   id         uuid primary key default gen_random_uuid(),
   nome       text not null default 'Meu negócio',
@@ -13,7 +13,7 @@ create table empresas (
 );
 
 -- papel dentro da empresa: admin (dono), funcionario (lança) ou somente_leitura.
--- dono_sistema: quem vê o painel admin do Ankorix (todas as empresas).
+-- dono_sistema: quem vê o painel admin do Alívio (todas as empresas).
 create table usuarios (
   id               uuid primary key default gen_random_uuid(),
   empresa_id       uuid not null references empresas (id) on delete cascade,

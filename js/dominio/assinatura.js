@@ -1,4 +1,4 @@
-/* Assinatura do Ankorix: situação de cada conta e os números do painel admin.
+/* Assinatura do Alívio: situação de cada conta e os números do painel admin.
    Preços iguais aos de supabase/functions/assinatura/regras.js (um teste confere).
 
    Conta nova escolhe o plano e cadastra o cartão no Mercado Pago antes de usar.

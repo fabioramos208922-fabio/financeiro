@@ -16,7 +16,7 @@ function renderRegras() {
   $("#regras").innerHTML = (cfg.regras || []).map((r, i) => {
     const l = { tipo: r.tipo, forma: r.v, cat: r.v };
     return `<div class="rule-row"><span class="small">Quando o extrato tiver <b>${esc(r.k)}</b></span>${chipCls(l)}<button class="btn sm ghost danger" data-delrule="${i}">Remover</button></div>`;
-  }).join("") || vazio("Nenhuma regra ainda. Quando você importa um extrato e corrige ou confirma uma categoria, o Ankorix grava a regra e na próxima vez acerta sozinho.");
+  }).join("") || vazio("Nenhuma regra ainda. Quando você importa um extrato e corrige ou confirma uma categoria, o Alívio grava a regra e na próxima vez acerta sozinho.");
 }
 
 $("#cfSalvar").onclick = () => {
@@ -42,12 +42,12 @@ function csvLancamentos() {
   return montarCSV([["data", "tipo", "situacao", "descricao", "forma_ou_categoria", "contato", "valor"], ...linhas]);
 }
 
-$("#btnBaixarCSV").onclick = () => { if (cfg) baixarArquivo(`ankorix-lancamentos-${HOJE}.csv`, "\uFEFF" + csvLancamentos(), "text/csv"); };
+$("#btnBaixarCSV").onclick = () => { if (cfg) baixarArquivo(`alivio-lancamentos-${HOJE}.csv`, "\uFEFF" + csvLancamentos(), "text/csv"); };
 
 /* ---------- backup ---------- */
 $("#btnBackup").onclick = () => {
   if (demo || !real.cfg) { toast("Saia da demonstração para fazer o backup dos seus dados."); return; }
-  baixarArquivo(`ankorix-backup-${HOJE}.json`, JSON.stringify({ app: "caixacerto", versao: 1, criado: HOJE, cfg: real.cfg, months: real.months }, null, 1), "application/json");
+  baixarArquivo(`alivio-backup-${HOJE}.json`, JSON.stringify({ app: "caixacerto", versao: 1, criado: HOJE, cfg: real.cfg, months: real.months }, null, 1), "application/json");
   cfg.backupEm = HOJE;
   persist("cfg");
   render();

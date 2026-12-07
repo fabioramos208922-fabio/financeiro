@@ -1,5 +1,5 @@
 [Unit]
-Description=Backup diário criptografado do banco do Ankorix
+Description=Backup diário criptografado do banco do Alívio
 Requires=docker.service
 After=docker.service
 

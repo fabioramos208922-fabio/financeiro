@@ -2,7 +2,7 @@
   "name": "ankorix-servidor",
   "version": "1.0.0",
   "private": true,
-  "description": "Servidor do Ankorix: login, dados de cada empresa, assinatura e painel admin.",
+  "description": "Servidor do Alívio: login, dados de cada empresa, assinatura e painel admin.",
   "type": "commonjs",
   "main": "src/servidor.js",
   "engines": {

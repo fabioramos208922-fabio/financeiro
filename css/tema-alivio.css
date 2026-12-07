@@ -1,0 +1,141 @@
+/* nome Alívio: "Alí" claro e "vio" azul-piscina, como na logo */
+.marca-nome{font-family:var(--display);font-weight:800;letter-spacing:-.01em}
+.marca-nome span{color:#1d8fa3}
+/* Tema preto e dourado do app inteiro, combinando com o login (css/fundo-alivio.svg).
+   Carrega por último e só muda as cores; na impressão continua tudo claro. */
+@media screen{
+  :root{
+    --bg:#02100d; --surface:#071d23; --surface2:rgb(170 235 245/.06); --ink:#e6f5f7; --muted:#8fb3ba; --line:rgb(150 230 240/.15);
+    --hdr:#05181d; --hdr-ink:#effcfd; --hdr-muted:#9cc3ca;
+    --ouro:#4fd1e0; --ouro-claro:#a5eef6; --ouro-escuro:#1d8fa3;
+    --accent:#4fd1e0; --accent-ink:#03232a; --accent-soft:rgb(79 209 224/.14);
+    --in:#5fd6a4; --in-soft:rgb(95 214 164/.13); --in-fill:#34b884;
+    --out:#ff7d69; --out-soft:rgb(255 110 90/.14); --out-fill:#f0604c;
+    --warn:#ffcb6b; --warn-soft:rgb(255 190 80/.13);
+    --shadow:0 20px 44px -26px #000;
+    --vidro:rgb(5 26 32/.7); --vidro-forte:rgb(6 30 36/.94);
+    --vidro-aro:inset 0 0 0 1px rgb(150 230 240/.14),inset 1px 1px 0 rgb(200 245 250/.16);
+    --vidro-sombra:0 24px 48px -24px #000,0 3px 8px -3px rgb(0 0 0/.6);
+    --ouro-grad:linear-gradient(135deg,#cff7fb,#4fd1e0 45%,#1d8fa3);
+    color-scheme:dark;
+  }
+  body{background:#02100d;color:var(--ink)}
+  /* o mesmo desenho do login, fixo atrás do app e apagado para não brigar com os números */
+  body::before{background:url(fundo-alivio.svg) center/cover no-repeat;-webkit-mask-image:none;mask-image:none;opacity:.5}
+  body::after{background:radial-gradient(70% 60% at 55% 40%,rgb(0 0 0/.72),rgb(0 0 0/.45))}
+
+  /* barra lateral */
+  .top{background:linear-gradient(185deg,rgb(7 32 38/.94),rgb(2 12 15/.96))!important;color:var(--hdr-ink);
+    border-right:1px solid rgb(150 230 240/.22)!important;box-shadow:inset -1px 0 0 rgb(165 238 246/.08),14px 0 40px -22px #000!important}
+  .logo{width:52px;height:44px;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 0 10px rgb(79 209 224/.35))}
+  .tab{color:var(--hdr-muted)}
+  .tab:hover{color:var(--ouro-claro);background:rgb(79 209 224/.08)!important}
+  .tab[aria-selected="true"]{color:var(--ouro-claro);background:rgb(79 209 224/.14)!important;box-shadow:inset 0 0 0 1px rgb(150 230 240/.2)!important}
+  .tab[aria-selected="true"]::before{background:var(--ouro);box-shadow:0 0 14px var(--ouro)}
+  .top .btn.pri,.top .btn.pri:hover{background:var(--ouro-grad)!important;border-color:rgb(200 245 250/.6)!important;color:#03232a!important;
+    box-shadow:inset 0 1px 0 rgb(230 252 255/.7),0 10px 26px -10px rgb(40 170 200/.6)!important}
+  .conta-lat{border-top-color:rgb(150 230 240/.18)}
+
+  /* cartões */
+  .card,.tile,.pd-kpi{background:linear-gradient(150deg,rgb(170 235 245/.07),transparent 45%),var(--vidro)!important;
+    border:1px solid rgb(150 230 240/.16)!important;box-shadow:var(--vidro-aro),var(--vidro-sombra)!important}
+  .modal{background:var(--vidro-forte)!important;border:1px solid rgb(150 230 240/.25)!important;box-shadow:var(--vidro-aro),0 0 90px -30px rgb(79 209 224/.35)!important}
+  .modal-bg{background:rgb(0 0 0/.68)!important}
+  .tile:hover{border-color:rgb(150 230 240/.4)!important}
+  .tile::after{background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgb(79 209 224/.1),transparent)!important}
+  .tile::before{background:var(--ouro)}
+  .pd-azul{background:linear-gradient(160deg,rgb(79 209 224/.16),rgb(5 26 32/.7))!important}
+  .pd-verde{background:linear-gradient(160deg,rgb(95 214 164/.13),rgb(5 26 32/.7))!important}
+  .pd-rosa{background:linear-gradient(160deg,rgb(255 110 90/.13),rgb(5 26 32/.7))!important}
+  .pd-lilas{background:linear-gradient(160deg,rgb(165 238 246/.1),rgb(5 26 32/.7))!important}
+
+  /* cartão do saldo: preto com borda e brilho dourados */
+  .hero{--ink:#f0fdfe;--muted:#a9d3da;--line:rgb(150 230 240/.18);--in:#8ff0c6;--out:#ff9b8a;--warn:#a5eef6;
+    --in-soft:rgb(0 0 0/.4);--out-soft:rgb(0 0 0/.4);--warn-soft:rgb(0 0 0/.4);
+    background:radial-gradient(circle at 108% -8%,rgb(165 238 246/.16) 0 90px,transparent 91px),radial-gradient(circle at 108% -8%,rgb(165 238 246/.07) 0 165px,transparent 166px),
+      linear-gradient(155deg,#0b3a44,#061e25 55%,#02100d)!important;
+    border:1px solid rgb(150 230 240/.35)!important;
+    box-shadow:inset 1px 1px 0 rgb(200 245 250/.3),0 0 60px -24px rgb(79 209 224/.45),var(--vidro-sombra)!important}
+  .hero .lb{color:var(--ouro-claro)}
+  .hero .linhas{background:rgb(0 0 0/.35)!important;box-shadow:inset 0 0 0 1px rgb(150 230 240/.12)!important}
+  .hero .btn,.hero .btn:hover{background:var(--ouro-grad);border-color:rgb(200 245 250/.6);color:#03232a}
+
+  /* botões e campos */
+  .btn{background:rgb(170 235 245/.07)!important;border-color:rgb(150 230 240/.25)!important;color:var(--ink);
+    box-shadow:inset 1px 1px 0 rgb(200 245 250/.12),0 6px 14px -8px #000!important}
+  .btn:hover{border-color:var(--ouro)!important;color:var(--ouro-claro)}
+  .btn.ghost{background:none!important;border-color:transparent!important;box-shadow:none!important}
+  .btn.pri,.btn.pri:hover{background:var(--ouro-grad)!important;border-color:rgb(200 245 250/.6)!important;color:#03232a!important;
+    box-shadow:inset 0 1px 0 rgb(230 252 255/.7),0 10px 24px -10px rgb(40 170 200/.6)!important}
+  .btn.pri:hover{filter:brightness(1.08)}
+  .btn.danger,.btn.danger:hover{color:var(--out)}
+  .hero .btn,.hero .btn:hover{background:var(--ouro-grad)!important;color:#03232a!important}
+  input[type=text],input[type=date],input[type=month],input[type=email],input[type=password],input[type=number],select,textarea{
+    background:rgb(0 0 0/.35)!important;border-color:rgb(150 230 240/.22)!important;color:var(--ink);box-shadow:none!important}
+  input:focus,select:focus,textarea:focus{background:rgb(0 0 0/.5)!important;border-color:var(--ouro)!important}
+  input::placeholder,textarea::placeholder{color:rgb(230 245 247/.4)}
+  input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{filter:invert(.8) sepia(1) saturate(3) hue-rotate(-10deg)}
+  option,optgroup{background:#071d23;color:var(--ink)}
+  .seg{background:rgb(0 0 0/.3)!important;border-color:rgb(150 230 240/.22)!important}
+  .seg button{color:var(--muted)}
+  .seg button[aria-pressed="true"]{background:var(--ouro-grad)!important;color:#03232a!important;box-shadow:none!important}
+  .seg button.in[aria-pressed="true"]{background:var(--in-fill)!important;color:#04140d!important}
+  .seg button.out[aria-pressed="true"]{background:var(--out-fill)!important;color:#1a0502!important}
+  .rel-ano select,#btnXLSX,#btnImprimir,.aviso .btn{background:rgb(170 235 245/.07)!important}
+  .rel-meses button{background:rgb(170 235 245/.06)!important;border-color:rgb(150 230 240/.22);color:var(--ink)}
+  .rel-meses button[aria-pressed="true"]{background:var(--ouro-grad)!important;border-color:var(--ouro);color:#03232a}
+  .drop{border-color:rgb(150 230 240/.3)!important;background:rgb(170 235 245/.04)!important}
+  .drop:hover,.drop.over{border-color:var(--ouro)!important}
+  .steps li::before{background:var(--ouro);color:#03232a}
+
+  /* avisos, listas e tabelas */
+  .alert{box-shadow:var(--vidro-aro),var(--vidro-sombra)!important}
+  .alert.bad{background:rgb(90 20 12/.55)!important;border-color:rgb(255 125 105/.4)!important}
+  .alert.ok{background:rgb(10 60 40/.55)!important;border-color:rgb(95 214 164/.35)!important}
+  .alert.info{background:rgb(8 60 72/.55)!important;border-color:rgb(255 203 107/.35)!important}
+  .alert .ic{color:#120a02}
+  .demo{background:rgb(6 52 62/.75)!important;border-bottom:1px solid rgb(150 230 240/.2)!important}
+  .li + .li,tbody td,td,th{border-color:rgb(150 230 240/.1)!important}
+  tbody tr:not(.day):hover td{background:rgb(170 235 245/.05)!important}
+  tr.day td{background:rgb(170 235 245/.06)!important}
+  .conta-item.final{background:linear-gradient(140deg,#0d4450,#061e25)!important;border:1px solid rgb(150 230 240/.35);color:#f0fdfe}
+  .conta-item.final .lb,.conta-item.final .s{color:var(--ouro-claro)}
+  .conta-item.final.falta{background:linear-gradient(140deg,#5a1a10,#200804)!important}
+  .sinal{color:var(--ouro)}
+  .tip,.pd-dica,.toast{background:rgb(6 30 36/.95)!important;color:var(--ink)!important;border:1px solid rgb(150 230 240/.3)!important;box-shadow:0 12px 30px -12px #000!important}
+  .toast{color:var(--ouro-claro)!important}
+
+  /* gráficos */
+  .chart .zero{stroke:rgb(150 230 240/.35)}
+  .chart .linha{filter:drop-shadow(0 3px 8px rgb(79 209 224/.4))}
+  .marcos text{stroke:#03121a}
+  .bar .fl{box-shadow:0 0 14px -2px rgb(79 209 224/.5)}
+  .pd-q-antes,.pd-antes{background:rgb(165 238 246/.3)}
+  .pd-mes.atual .pd-este{box-shadow:0 0 14px rgb(79 209 224/.5)}
+  .pd-cel.n1{background:rgb(79 209 224/.2)} .pd-cel.n2{background:rgb(79 209 224/.45)} .pd-cel.n3{background:rgb(79 209 224/.7)}
+  .mes-col:hover .faixa{fill:rgb(79 209 224/.06)}
+  .mes-col.sel .faixa{fill:rgb(79 209 224/.1)}
+
+  /* cores sólidas: o recorte de degradê no texto quebra as letras no Safari do iPhone */
+  .marca-nome{color:#ececec;text-shadow:0 1px 0 #8f8f8f,0 0 14px rgb(255 255 255/.12)}
+  .marca-nome span{color:var(--ouro);text-shadow:0 1px 0 #14616f,0 0 16px rgb(79 209 224/.35)}
+  /* iPhone/Safari usam o vidro simples, que vem com um degradê branco por cima: tira o branco no login */
+  #telaLogin .vidro-simples,#telaLogin .vidro-opaco{background-image:none!important;box-shadow:inset 0 0 0 1px rgb(150 230 240/.2)!important}
+  #telaLogin .lg-camada-cartao.vidro-simples{-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+  #telaLogin .lg-camada-cartao.vidro-opaco{background-color:#05181d!important}
+  .brand h1.marca-nome{font-size:1.5rem}
+  /* login: logo grande em cima, nome e "Sistema financeiro" espaçado */
+  #telaLogin .lg-marca{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:18px;color:var(--ouro)}
+  #telaLogin .lg-marca img{width:96px;height:80px;filter:drop-shadow(0 0 18px rgb(79 209 224/.45))}
+  #telaLogin .lg-marca .marca-nome{font-size:2rem;line-height:1.1;margin-top:6px}
+  #telaLogin .lg-marca small{font-family:var(--body);font-weight:600;font-size:.68rem;letter-spacing:.42em;text-transform:uppercase;color:#c6dde1;padding-left:.42em}
+  #telaLogin .lg-topo h2{font-size:22px}
+
+  @media (max-width:900px){
+    .logo{width:44px;height:38px}
+    .brand h1.marca-nome{font-size:1.25rem}
+    .top{border-right:0!important;border-bottom:1px solid rgb(150 230 240/.22)!important}
+    .tabs{background:linear-gradient(150deg,rgb(170 235 245/.08),transparent 50%),rgb(4 20 25/.92)!important;border:1px solid rgb(150 230 240/.25)!important;
+      box-shadow:inset 1px 1px 0 rgb(200 245 250/.15),0 14px 34px -14px #000!important}
+  }
+}

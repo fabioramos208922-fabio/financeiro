@@ -1,4 +1,4 @@
-/* Rotas do servidor do Ankorix. Tudo em /api; o site em si é servido pelo Caddy.
+/* Rotas do servidor do Alívio. Tudo em /api; o site em si é servido pelo Caddy.
    Regras de segurança iguais às do CRM: sessão em cookie HttpOnly, CSRF em toda gravação,
    papel conferido no servidor, limite de tentativas e auditoria das ações importantes. */
 const crypto = require("node:crypto");
@@ -98,7 +98,7 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     return u;
   }
   const exigirPapel = (u, ...papeis) => { if (!papeis.includes(u.papel)) erro(403, "Seu acesso não permite isso.", "PAPEL"); };
-  const exigirDono = u => { if (!u.dono_sistema) erro(403, "Só o administrador do Ankorix vê isso.", "PAPEL"); };
+  const exigirDono = u => { if (!u.dono_sistema) erro(403, "Só o administrador do Alívio vê isso.", "PAPEL"); };
 
   async function exigirAcessoGravacao(u) {
     exigirPapel(u, "admin", "funcionario");
@@ -268,7 +268,7 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     if (!emailValido(e)) erro(400, "Escreva um e-mail válido.");
     if (!PAPEIS.includes(papel)) erro(400, "Escolha o tipo de acesso.");
     const m = await contas.convidar(u.empresa_id, { email: e, nome, papel });
-    if (!m) erro(409, "Esse e-mail já tem conta no Ankorix.");
+    if (!m) erro(409, "Esse e-mail já tem conta no Alívio.");
     const emp = await banco.um("select nome from empresas where id = $1", [u.empresa_id]);
     await mandarLink(m.id, m.email, "convite", emp.nome);
     await auditar("membro_convidado", { usuario: u, entidade: "usuario", entidadeId: m.id, detalhes: { papel }, ip: ctx.ip });
@@ -355,7 +355,7 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     return { corpo: { ok: true } };
   });
 
-  /* Painel do dono do Ankorix */
+  /* Painel do dono do Alívio */
   rota("GET", "/api/admin/empresas", async ctx => {
     exigirDono(await exigirLogin(ctx));
     const r = await banco.q(`select e.id, e.nome as empresa, e.ativa, e.criado,
@@ -388,14 +388,14 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     return { corpo: { donos: (await banco.q("select id, email, nome from usuarios where dono_sistema order by email")).rows } };
   });
 
-  /* Dá ou tira o acesso de administrador do Ankorix de alguém que já tem conta. */
+  /* Dá ou tira o acesso de administrador do Alívio de alguém que já tem conta. */
   rota("POST", "/api/admin/donos", async ctx => {
     const u = await exigirLogin(ctx);
     exigirDono(u);
     const { email: e, dono } = await lerCorpo(ctx.req);
     if (!emailValido(e) || typeof dono !== "boolean") erro(400, "Dados inválidos.");
     const alvo = await contas.porEmail(e);
-    if (!alvo) erro(404, "Essa pessoa ainda não tem conta no Ankorix. Peça para ela criar a conta primeiro.");
+    if (!alvo) erro(404, "Essa pessoa ainda não tem conta no Alívio. Peça para ela criar a conta primeiro.");
     if (!dono && alvo.id === u.id) erro(409, "Você não pode tirar o seu próprio acesso.");
     await banco.q("update usuarios set dono_sistema = $2, atualizado = now() where id = $1", [alvo.id, dono]);
     await auditar(dono ? "admin_dado" : "admin_retirado", { usuario: u, entidade: "usuario", entidadeId: alvo.id, ip: ctx.ip });

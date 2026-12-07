@@ -1,4 +1,4 @@
--- Ankorix: assinatura (plano mensal ou anual no Mercado Pago, 7 dias grátis com o cartão já cadastrado) e painel admin.
+-- Alívio: assinatura (plano mensal ou anual no Mercado Pago, 7 dias grátis com o cartão já cadastrado) e painel admin.
 -- Rode uma vez no Supabase: SQL Editor > New query > cole tudo > Run. Pode rodar de novo sem problema.
 -- Precisa da tabela.sql já rodada antes.
 

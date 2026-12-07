@@ -1,4 +1,4 @@
-/* Traz as contas e os caixas do Supabase para o banco próprio do Ankorix.
+/* Traz as contas e os caixas do Supabase para o banco próprio do Alívio.
    As senhas do Supabase já são bcrypt: cada pessoa entra com a MESMA senha de antes.
    Cada conta do Supabase vira uma empresa com a pessoa como admin; o teste grátis e o pago continuam.
 

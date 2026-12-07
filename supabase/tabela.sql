@@ -1,4 +1,4 @@
--- Ankorix: tabela dos dados de cada pessoa.
+-- Alívio: tabela dos dados de cada pessoa.
 -- Rode uma vez no Supabase: SQL Editor > New query > cole tudo > Run.
 
 create table if not exists public.documentos (

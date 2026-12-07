@@ -1,5 +1,5 @@
-# Ankorix na mesma VPS do CRM, mas separado: banco, servidor e site próprios.
-# Só o container "web" entra na rede "borda", onde o Caddy do CRM (HTTPS) repassa o domínio do Ankorix.
+# Alívio na mesma VPS do CRM, mas separado: banco, servidor e site próprios.
+# Só o container "web" entra na rede "borda", onde o Caddy do CRM (HTTPS) repassa o domínio do Alívio.
 # O PostgreSQL fica numa rede interna, sem porta aberta, nem para o CRM.
 #
 #   docker network create borda            (uma vez, ver deploy/LEIA-ME.md)
@@ -17,7 +17,7 @@ services:
       NODE_ENV: production
       PORT: "3100"
       TRUST_PROXY: "true"
-      TRUST_PROXY_HOPS: "2"          # Caddy do CRM -> Caddy do Ankorix -> servidor
+      TRUST_PROXY_HOPS: "2"          # Caddy do CRM -> Caddy do Alívio -> servidor
       DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL no .env.producao}
       SITE_URL: ${SITE_URL:?defina SITE_URL no .env.producao}
       EMAIL_MODO: ${EMAIL_MODO:-resend}

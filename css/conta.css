@@ -2,7 +2,7 @@
 input[type=email],input[type=password]{background:var(--surface2);border:1px solid #c6d7f8;border-radius:12px;padding:10px 12px;min-height:42px;min-width:0;font:inherit;color:inherit}
 
 /* ---------- tela de login: vidro líquido sobre fundo cinza-claro (js/vidro.js) ---------- */
-.login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:40px 16px;overflow:auto;color:var(--ink);background:#000 url(fundo-login.svg) center/cover no-repeat}
+.login{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:40px 16px;overflow:auto;color:var(--ink);background:#02100d url(fundo-alivio.svg) center/cover no-repeat}
 .login[hidden]{display:none}
 
 /* camadas de vidro: sempre irmãs do conteúdo, nunca em volta dele */
@@ -86,34 +86,34 @@ input[type=email],input[type=password]{background:var(--surface2);border:1px sol
 .top .conta-lat .btn:hover{background:rgba(255,255,255,.22)}
 @media (max-width:900px){.conta-lat{display:none}}
 
-/* ---------- login preto e dourado (combina com css/fundo-login.svg) ---------- */
-#telaLogin{--ouro:#f2b544;--ouro-claro:#ffd98a;color:#fff}
-#telaLogin .lg-camada-cartao{background-color:rgb(14 9 2/.55)!important;
-  box-shadow:0 30px 80px -10px rgb(0 0 0/.75),0 0 70px -24px rgb(242 181 68/.45),inset 0 0 0 1px rgb(255 217 138/.35),inset 0 1px 0 rgb(255 232 175/.55)!important}
+/* ---------- login preto e dourado (combina com css/fundo-alivio.svg) ---------- */
+#telaLogin{--ouro:#4fd1e0;--ouro-claro:#a5eef6;color:#fff}
+#telaLogin .lg-camada-cartao{background-color:rgb(3 22 27/.55)!important;
+  box-shadow:0 30px 80px -10px rgb(0 0 0/.75),0 0 70px -24px rgb(79 209 224/.45),inset 0 0 0 1px rgb(165 238 246/.35),inset 0 1px 0 rgb(200 245 250/.55)!important}
 #telaLogin .lg-marca{color:var(--ouro)}
 #telaLogin .lg-topo h2,#telaLogin .lg-campo label{color:#fff}
 #telaLogin .lg-topo p,#telaLogin .login-msg.bom{color:rgb(255 255 255/.7)}
 #telaLogin .login-msg{color:#ff9b8a}
 #telaLogin .lg-entrada .lg-camada{background-color:rgb(255 255 255/.06)!important}
-#telaLogin .lg-entrada input{background:rgb(0 0 0/.3);color:#fff;box-shadow:inset 0 0 0 1px rgb(255 217 138/.22)}
+#telaLogin .lg-entrada input{background:rgb(0 0 0/.3);color:#fff;box-shadow:inset 0 0 0 1px rgb(165 238 246/.22)}
 #telaLogin .lg-entrada input::placeholder{color:rgb(255 255 255/.42)}
-#telaLogin .lg-entrada input:hover{box-shadow:inset 0 0 0 1px rgb(255 217 138/.45)}
+#telaLogin .lg-entrada input:hover{box-shadow:inset 0 0 0 1px rgb(165 238 246/.45)}
 #telaLogin .lg-entrada input:focus{background:rgb(0 0 0/.42);box-shadow:inset 0 0 0 2px var(--ouro)}
-#telaLogin .lg-entrada input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:inset 0 0 0 100px #1d1407;caret-color:#fff}
+#telaLogin .lg-entrada input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:inset 0 0 0 100px #07222a;caret-color:#fff}
 #telaLogin .lg-icone{stroke:rgb(255 255 255/.55)}
 #telaLogin .lg-entrada input:focus ~ .lg-icone,#telaLogin .lg-olho:hover,#telaLogin .lg-olho:focus-visible,#telaLogin .lg-link{color:var(--ouro);stroke:var(--ouro)}
 #telaLogin .lg-olho{color:rgb(255 255 255/.6)}
 #telaLogin .lg-botao{color:#fff}
 #telaLogin .lg-botao:focus-visible{outline-color:var(--ouro)}
-#telaLogin .lg-botao .lg-camada{background-color:rgb(255 255 255/.08)!important;box-shadow:0 8px 22px -8px rgb(0 0 0/.6),inset 0 0 0 1px rgb(255 217 138/.3),inset 0 1px 0 rgb(255 232 175/.35)!important}
-#telaLogin .lg-botao.pri{color:#1c1203}
-#telaLogin .lg-botao.pri .lg-camada{background:linear-gradient(135deg,#ffe6a3,#f2b544 45%,#c27a18)!important;
-  box-shadow:0 12px 30px -8px rgb(242 160 40/.65),inset 0 1px 0 rgb(255 248 220/.8),inset 0 0 0 1px rgb(255 230 160/.6)!important}
-#telaLogin .lg-botao:hover:not(:disabled)::after{background:rgb(242 181 68/.12)}
+#telaLogin .lg-botao .lg-camada{background-color:rgb(255 255 255/.08)!important;box-shadow:0 8px 22px -8px rgb(0 0 0/.6),inset 0 0 0 1px rgb(165 238 246/.3),inset 0 1px 0 rgb(200 245 250/.35)!important}
+#telaLogin .lg-botao.pri{color:#03232a}
+#telaLogin .lg-botao.pri .lg-camada{background:linear-gradient(135deg,#cff7fb,#4fd1e0 45%,#1d8fa3)!important;
+  box-shadow:0 12px 30px -8px rgb(40 170 200/.65),inset 0 1px 0 rgb(230 252 255/.8),inset 0 0 0 1px rgb(200 245 250/.6)!important}
+#telaLogin .lg-botao:hover:not(:disabled)::after{background:rgb(79 209 224/.12)}
 #telaLogin .lg-botao.pri:hover:not(:disabled)::after{background:rgb(255 255 255/.16)}
 #telaLogin .lg-ou{color:rgb(255 255 255/.55)}
-#telaLogin .lg-ou::before{background:linear-gradient(to right,transparent,rgb(255 217 138/.35))}
-#telaLogin .lg-ou::after{background:linear-gradient(to left,transparent,rgb(255 217 138/.35))}
+#telaLogin .lg-ou::before{background:linear-gradient(to right,transparent,rgb(165 238 246/.35))}
+#telaLogin .lg-ou::after{background:linear-gradient(to left,transparent,rgb(165 238 246/.35))}
 
 /* ---------- assinatura ---------- */
 .assin-selo{grid-column:1/-1;order:10;justify-self:start;margin-top:10px;padding:5px 12px;border-radius:999px;border:1px solid var(--accent);
@@ -145,20 +145,20 @@ input[type=email],input[type=password]{background:var(--surface2);border:1px sol
 .lg-planos[hidden]{display:none}
 .lg-planos legend{margin:0 0 8px 4px;padding:0;font-size:13px;font-weight:600}
 .lg-plano-op{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.lg-plano{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;border:1px solid rgb(255 217 138/.25);background:rgb(255 255 255/.04);cursor:pointer;transition:border-color .15s,background .15s}
+.lg-plano{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;border:1px solid rgb(165 238 246/.25);background:rgb(255 255 255/.04);cursor:pointer;transition:border-color .15s,background .15s}
 .lg-plano input{position:absolute;opacity:0;pointer-events:none}
 .lg-plano b{font-size:14px}
 .lg-plano span{font-size:13px;opacity:.85}
-.lg-plano em{font-style:normal;font-size:11px;font-weight:700;color:var(--ouro,#e8b960)}
-.lg-plano:has(input:checked){border-color:var(--ouro,#e8b960);background:rgb(232 185 96/.12);box-shadow:0 0 24px -10px var(--ouro,#e8b960)}
-.lg-plano:has(input:focus-visible){outline:2px solid var(--ouro,#e8b960);outline-offset:2px}
+.lg-plano em{font-style:normal;font-size:11px;font-weight:700;color:var(--ouro,#4fd1e0)}
+.lg-plano:has(input:checked){border-color:var(--ouro,#4fd1e0);background:rgb(79 209 224/.12);box-shadow:0 0 24px -10px var(--ouro,#4fd1e0)}
+.lg-plano:has(input:focus-visible){outline:2px solid var(--ouro,#4fd1e0);outline-offset:2px}
 .lg-aviso{margin:10px 4px 0;font-size:12px;line-height:1.45;opacity:.85}
 #telaLogin .lg-planos legend,#telaLogin .lg-plano,#telaLogin .lg-aviso{color:#fff}
 .planos-gratis{margin:0;padding:10px 14px;border-radius:12px;border:1px solid var(--accent);background:var(--accent-soft);font-size:.86rem;line-height:1.45}
 .planos-gratis[hidden]{display:none}
 .plano.escolhido{border-color:var(--accent);box-shadow:0 0 30px -12px var(--accent)}
 .lg-aceite{display:flex;gap:8px;align-items:flex-start;margin:10px 4px 0;font-size:12.5px;line-height:1.45;cursor:pointer}
-.lg-aceite input{margin:2px 0 0;flex:none;width:16px;height:16px;accent-color:#1257ff}
+.lg-aceite input{margin:2px 0 0;flex:none;width:16px;height:16px;accent-color:#4fd1e0}
 .lg-aceite a,.lg-legal a{color:inherit;text-decoration:underline}
 .lg-legal{margin:14px 0 0;text-align:center;font-size:12px;opacity:.75}
 #telaLogin .lg-aceite,#telaLogin .lg-legal{color:#fff}

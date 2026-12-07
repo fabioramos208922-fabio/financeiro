@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup do banco do Ankorix: pg_dump -> criptografa com age (chave pública) -> guarda e copia para fora.
+# Backup do banco do Alívio: pg_dump -> criptografa com age (chave pública) -> guarda e copia para fora.
 # Sem a identidade age (guardada FORA do servidor) ninguém abre o arquivo, nem quem invadir a VPS.
 set -euo pipefail
 : "${DATABASE_URL:?}" "${AGE_RECIPIENT:?}"

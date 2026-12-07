@@ -1,4 +1,4 @@
-/* E-mails do Ankorix (confirmar conta, senha nova, convite).
+/* E-mails do Alívio (confirmar conta, senha nova, convite).
    EMAIL_MODO=resend manda pela API do Resend (RESEND_API_KEY, EMAIL_REMETENTE).
    EMAIL_MODO=teste (padrão fora de produção) só guarda na memória e mostra o link no log. */
 const { log } = require("./log");
@@ -7,16 +7,16 @@ const enviados = [];   // modo teste: os testes leem daqui
 
 const MODELOS = {
   confirmar: (link) => ({
-    assunto: "Confirme sua conta no Ankorix",
-    texto: `Olá!\n\nPara ativar sua conta no Ankorix, abra este link:\n${link}\n\nO link vale por 3 dias. Se não foi você, ignore este e-mail.`,
+    assunto: "Confirme sua conta no Alívio",
+    texto: `Olá!\n\nPara ativar sua conta no Alívio, abra este link:\n${link}\n\nO link vale por 3 dias. Se não foi você, ignore este e-mail.`,
   }),
   senha: (link) => ({
-    assunto: "Senha nova do Ankorix",
+    assunto: "Senha nova do Alívio",
     texto: `Olá!\n\nPara criar uma senha nova, abra este link:\n${link}\n\nO link vale por 1 hora. Se não foi você, ignore este e-mail: sua senha continua a mesma.`,
   }),
   convite: (link, empresa) => ({
-    assunto: `Convite para o caixa de ${empresa} no Ankorix`,
-    texto: `Olá!\n\nVocê foi convidado para usar o caixa de ${empresa} no Ankorix.\nCrie sua senha neste link:\n${link}\n\nO link vale por 7 dias.`,
+    assunto: `Convite para o caixa de ${empresa} no Alívio`,
+    texto: `Olá!\n\nVocê foi convidado para usar o caixa de ${empresa} no Alívio.\nCrie sua senha neste link:\n${link}\n\nO link vale por 7 dias.`,
   }),
 };
 

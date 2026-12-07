@@ -106,7 +106,7 @@ function abrirPlanos() {
   const primeira = dataCurta(new Date(Date.now() + DIAS_TESTE * UM_DIA).toISOString());
   const assinando = !ehAdmin && (s.estado === "ativa" || s.estado === "teste") && !s.cancelada && PLANOS_ANKORIX[plano];
   const cortesia = !ehAdmin && ehCortesia(assinatura, s);
-  $("#plTitulo").textContent = !ehAdmin && s.estado === "sem_plano" ? "Escolha seu plano" : "Planos do Ankorix";
+  $("#plTitulo").textContent = !ehAdmin && s.estado === "sem_plano" ? "Escolha seu plano" : "Planos do Alívio";
   $("#plTexto").textContent = ehAdmin ? "Prévia: é assim que seus clientes veem os planos. Você é administrador e não precisa assinar."
     : cortesia ? `Seu acesso está liberado até ${dataCurta(s.ate)} e você não precisa assinar agora. Se quiser, já pode escolher um plano para quando acabar.`
     : assinando && s.estado === "teste" ? `Você está nos 7 dias grátis até ${dataCurta(s.ate)}. Depois, o plano ${NOME_PLANO[plano]} é cobrado automaticamente no cartão.`

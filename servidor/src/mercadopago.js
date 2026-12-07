@@ -1,10 +1,10 @@
-/* Assinatura do Ankorix no Mercado Pago (mesmas regras de supabase/functions/assinatura/regras.js,
+/* Assinatura do Alívio no Mercado Pago (mesmas regras de supabase/functions/assinatura/regras.js,
    agora por empresa). Os preços também aparecem no site (js/dominio/assinatura.js); um teste confere. */
 const crypto = require("node:crypto");
 
 const PLANOS = {
-  mensal: { nome: "Ankorix mensal", valor: 70, meses: 1 },
-  anual: { nome: "Ankorix anual", valor: 700, meses: 12 },
+  mensal: { nome: "Alívio mensal", valor: 70, meses: 1 },
+  anual: { nome: "Alívio anual", valor: 700, meses: 12 },
 };
 /* 7 dias grátis: o cartão é cadastrado logo e a primeira cobrança fica para o 8º dia (start_date). */
 const DIAS_TESTE = 7;
@@ -37,7 +37,7 @@ function lerReferencia(ref) {
 }
 
 /* Assinatura lida do Mercado Pago (GET /preapproval/:id) -> o que muda na tabela assinaturas.
-   null quando não muda nada (ainda pendente, ou não é do Ankorix). */
+   null quando não muda nada (ainda pendente, ou não é do Alívio). */
 function mudancaDaAssinatura(pre, agora = new Date()) {
   const ref = pre && lerReferencia(pre.external_reference);
   if (!ref) return null;

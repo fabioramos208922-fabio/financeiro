@@ -1,4 +1,4 @@
-/* Conversa com o servidor próprio do Ankorix (pasta servidor/), quando o site é servido por ele.
+/* Conversa com o servidor próprio do Alívio (pasta servidor/), quando o site é servido por ele.
    A sessão fica num cookie HttpOnly (o JavaScript não lê); toda gravação leva o token CSRF.
    No GitHub Pages não há servidor: servidorLigado fica false e o app segue com o Supabase. */
 let servidorLigado = false, csrfServidor = null;

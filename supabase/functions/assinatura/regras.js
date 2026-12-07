@@ -1,4 +1,4 @@
-/* Regras da assinatura do Ankorix no Mercado Pago. Funções puras, usadas pela
+/* Regras da assinatura do Alívio no Mercado Pago. Funções puras, usadas pela
    Edge Function (index.ts) e pelos testes (testes/testes.js).
    Os preços também aparecem no site (js/dominio/assinatura.js); um teste confere que batem.
 
@@ -7,8 +7,8 @@
    Se cancelar antes, não paga nada; se não cancelar, o Mercado Pago cobra sozinho. */
 
 export const PLANOS = {
-  mensal: { nome: "Ankorix mensal", valor: 70, meses: 1 },
-  anual: { nome: "Ankorix anual", valor: 700, meses: 12 },
+  mensal: { nome: "Alívio mensal", valor: 70, meses: 1 },
+  anual: { nome: "Alívio anual", valor: 700, meses: 12 },
 };
 export const DIAS_TESTE = 7;
 /* Dias a mais depois da data da próxima cobrança, para o atraso do cartão não bloquear ninguém. */
@@ -41,7 +41,7 @@ export function lerReferencia(ref) {
 }
 
 /* Assinatura lida do Mercado Pago (GET /preapproval/:id) -> o que muda na tabela assinaturas.
-   null quando não muda nada (ainda pendente, ou não é do Ankorix). */
+   null quando não muda nada (ainda pendente, ou não é do Alívio). */
 export function mudancaDaAssinatura(pre, agora = new Date()) {
   const ref = pre && lerReferencia(pre.external_reference);
   if (!ref) return null;

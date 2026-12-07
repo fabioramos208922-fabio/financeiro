@@ -1,4 +1,4 @@
-// Assinatura do Ankorix no Mercado Pago. Roda no Supabase (Edge Function), publicada SEM
+// Assinatura do Alívio no Mercado Pago. Roda no Supabase (Edge Function), publicada SEM
 // "Verify JWT" (o aviso do Mercado Pago não manda login; a função confere quem é quem).
 //
 // Dois jeitos de chamar:

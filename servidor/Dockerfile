@@ -1,4 +1,4 @@
-# Servidor do Ankorix (API). O site é entregue pelo container "web" (Caddy), ver deploy/.
+# Servidor do Alívio (API). O site é entregue pelo container "web" (Caddy), ver deploy/.
 FROM node:22-alpine AS app
 ENV NODE_ENV=production
 WORKDIR /app

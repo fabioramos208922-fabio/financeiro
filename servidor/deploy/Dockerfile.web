@@ -1,4 +1,4 @@
-# Container "web" do Ankorix: Caddy entregando o site (contexto do build = raiz do repositório).
+# Container "web" do Alívio: Caddy entregando o site (contexto do build = raiz do repositório).
 FROM caddy:2-alpine
 COPY servidor/deploy/Caddyfile /etc/caddy/Caddyfile
 COPY index.html /srv/index.html

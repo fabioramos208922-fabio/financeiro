@@ -185,7 +185,7 @@ test("esqueci a senha: link de 1 uso, troca a senha e derruba as sessões antiga
   assert.equal((await anon.chamar("POST", "/api/auth/login", { email: "dono@empresa.com", senha: "nova-senha-123" })).status, 200);
 });
 
-test("painel admin: só o dono do Ankorix vê; libera dias e dá acesso a outro admin", async () => {
+test("painel admin: só o dono do Alívio vê; libera dias e dá acesso a outro admin", async () => {
   const dono = await contaPronta(ctx, "fabio@ankorix.com");
   const cliente = await contaPronta(ctx, "cliente@loja.com", "senha-forte-1", "Loja", false);
   assert.equal((await cliente.chamar("GET", "/api/admin/empresas")).status, 403);

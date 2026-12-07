@@ -1,5 +1,5 @@
 /* Login: cada pessoa entra com e-mail e senha e vê só os dados da própria empresa.
-   No servidor próprio do Ankorix (servidor/) usa a API dele (js/servidor.js); no GitHub Pages usa o Supabase.
+   No servidor próprio do Alívio (servidor/) usa a API dele (js/servidor.js); no GitHub Pages usa o Supabase.
    Sem nenhum dos dois, nada aqui é usado e o app segue só no navegador. */
 const hashInicial = location.hash;        // o Supabase limpa o endereço ao ler o link do e-mail
 const buscaInicial = location.search;     // erros da volta do Google podem vir aqui

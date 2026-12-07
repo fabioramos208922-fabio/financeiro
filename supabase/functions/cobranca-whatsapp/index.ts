@@ -119,7 +119,7 @@ async function teste(req: Request, corpo: { tel?: string }) {
   const cfg = doc?.dados || {}, hoje = hojeBrasil();
   const cob = {
     contato: { id: "teste", nome: "Teste" }, tel, motivo: "hoje", total: 10,
-    abertos: [{ desc: "Mensagem de teste do Ankorix", valor: 10, data: hoje }],
+    abertos: [{ desc: "Mensagem de teste do Alívio", valor: 10, data: hoje }],
   };
   try {
     await enviar(tel, textoCobranca(cob, cfg.nome, cfg.cobrancaAuto, hoje), partesModelo(cob, cfg.nome, cfg.cobrancaAuto, hoje));

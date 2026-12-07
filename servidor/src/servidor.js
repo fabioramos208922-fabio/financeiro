@@ -1,4 +1,4 @@
-/* Sobe o servidor do Ankorix. Em produção roda no Docker, atrás do Caddy (HTTPS). */
+/* Sobe o servidor do Alívio. Em produção roda no Docker, atrás do Caddy (HTTPS). */
 const http = require("node:http");
 const { criarBanco } = require("./banco");
 const { criarApp } = require("./app");

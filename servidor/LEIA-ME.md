@@ -1,7 +1,7 @@
-# Servidor próprio do Ankorix
+# Servidor próprio do Alívio
 
 Mesmo sistema de segurança do CRM Torrinha, mas em containers separados na mesma VPS:
-banco, servidor e site próprios. O CRM e o Ankorix não enxergam o banco um do outro.
+banco, servidor e site próprios. O CRM e o Alívio não enxergam o banco um do outro.
 
 ```
 internet ─► Caddy do CRM (HTTPS, portas 80/443)
@@ -52,7 +52,7 @@ node scripts/dev.js           # abre em http://localhost:3100
      }
      ```
    - no `.env.production` do CRM: `ANKORIX_DOMAIN=app.ankorix.com.br`. Depois recrie o Caddy do CRM.
-4. **Ankorix:** copie o repositório para `/opt/ankorix`, depois:
+4. **Alívio:** copie o repositório para `/opt/ankorix`, depois:
    ```bash
    cd /opt/ankorix/servidor
    cp .env.exemplo .env.producao && chmod 600 .env.producao   # preencha

@@ -159,7 +159,7 @@ const dataValida = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) &
 function lerBackup(texto) {
   let b;
   try { b = JSON.parse(texto); } catch (e) { throw new Error("Esse arquivo não é um backup válido."); }
-  if (!ehObjeto(b) || b.app !== "caixacerto" || !ehObjeto(b.cfg) || !ehObjeto(b.months)) throw new Error("Esse arquivo não é um backup do Ankorix.");
+  if (!ehObjeto(b) || b.app !== "caixacerto" || !ehObjeto(b.cfg) || !ehObjeto(b.months)) throw new Error("Esse arquivo não é um backup do Alívio.");
   if (!dataValida(b.cfg.saldoData)) throw new Error("O backup está sem a data do saldo inicial.");
 
   const personalizadas = lerPersonalizadas(b.cfg.personalizadas);

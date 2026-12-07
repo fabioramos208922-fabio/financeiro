@@ -1,5 +1,5 @@
-# Container "web" do Ankorix: entrega o site e passa /api para o servidor.
-# O HTTPS fica no Caddy de borda do CRM (mesma VPS), que repassa o domínio do Ankorix para cá.
+# Container "web" do Alívio: entrega o site e passa /api para o servidor.
+# O HTTPS fica no Caddy de borda do CRM (mesma VPS), que repassa o domínio do Alívio para cá.
 {
 	auto_https off
 	admin off

@@ -20,7 +20,7 @@ que a pessoa confirme o e-mail antes de entrar.
 Faça depois dos passos acima. No Supabase, abra **Authentication > Sign In / Providers > Google** e copie o
 **Callback URL** que aparece lá (algo como `https://SEU-PROJETO.supabase.co/auth/v1/callback`).
 
-1. Entre em https://console.cloud.google.com e crie um projeto (ex.: "Ankorix").
+1. Entre em https://console.cloud.google.com e crie um projeto (ex.: "Alívio").
 2. Abra **APIs e serviços > Tela de consentimento OAuth** (ou **Google Auth Platform**). Escolha **Externo**,
    preencha o nome do app e o seu e-mail, e publique o app (**Publicar app**) para qualquer pessoa conseguir entrar.
 3. Abra **Credenciais > Criar credenciais > ID do cliente OAuth**, tipo **Aplicativo da Web**:
