@@ -376,7 +376,7 @@ function criarApp({ banco, email = criarEmail(), mp = clienteMercadoPago(), agor
     const { dias } = await lerCorpo(ctx.req);
     if (!Number.isInteger(dias) || dias < 1 || dias > 3660) erro(400, "Escolha de 1 a 3660 dias.");
     const r = await banco.q(`update assinaturas set pago_ate = greatest(coalesce(pago_ate, now()), now()) + make_interval(days => $2),
-        plano = case when status = 'teste' then 'cortesia' else plano end, teste_ate = least(teste_ate, now()), status = 'ativa', atualizado = now()
+        plano = case when status = 'ativa' and plano in ('mensal', 'anual') and coalesce(pago_ate, '-infinity') > now() then plano else 'cortesia' end, teste_ate = least(teste_ate, now()), status = 'ativa', atualizado = now()
       where empresa_id = $1`, [id, dias]);
     if (!r.rowCount) erro(404, "Empresa não encontrada.");
     await auditar("admin_liberou_dias", { usuario: u, empresaId: id, entidade: "empresa", entidadeId: id, detalhes: { dias }, ip: ctx.ip });
