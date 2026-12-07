@@ -159,26 +159,56 @@ function lerParcelamento(valor, data) {
   return planoParcelas({ valor, modo: $("#lnPcModo").value, n, entrada, juros, intervalo, data, primeira });
 }
 
+/* botões e atalhos do quadro mostram o que está escolhido nos campos */
+function marcarControlesParcela() {
+  $$("#lnParcWrap .pc-seg").forEach(g => {
+    const v = $("#" + g.dataset.campo).value;
+    g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v));
+  });
+  const n = $("#lnPcN").value.trim();
+  $$("#lnPcAtalhos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.n === n));
+}
+
 function atualizarParcelas() {
   const ligado = !edit && $("#lnRep").value === "pc";
   $("#lnParcWrap").hidden = !ligado;
   if (!ligado) return;
+  marcarControlesParcela();
   const valor = arred(Math.abs(parseBR($("#lnValor").value))), data = $("#lnData").value || HOJE;
   const caixa = $("#lnPcResumo");
-  if (!valor) { caixa.innerHTML = "Digite o valor para ver as parcelas."; return; }
+  if (!valor) { caixa.innerHTML = `<div class="pc-vazio">Digite o valor lá em cima para ver as parcelas.</div>`; return; }
   const p = lerParcelamento(valor, data);
-  if (p.erro) { caixa.innerHTML = `<span class="pc-erro">${esc(p.erro)}</span>`; return; }
+  if (p.erro) { caixa.innerHTML = `<div class="pc-erro">${esc(p.erro)}</div>`; return; }
   const parcelas = p.lista.filter(x => x.parcela !== "entrada"), ent = p.lista.find(x => x.parcela === "entrada");
   const iguais = parcelas.every(x => x.valor === parcelas[0].valor);
-  const cabeca = `${ent ? `Entrada de <b>${fmt(ent.valor)}</b> + ` : ""}<b>${parcelas.length}x</b> de <b>${fmt(p.parcela)}</b>${iguais ? "" : " (centavos ajustados)"}`;
-  const juros = p.juros > 0 ? ` · juros de <b>${fmt(p.juros)}</b>` : "";
-  caixa.innerHTML = `<div class="pc-tot">${cabeca} = total <b>${fmt(p.total)}</b>${juros}</div>
-    De ${dBRy(p.lista[0].data)} a ${dBRy(p.lista[p.lista.length - 1].data)}.
-    <ol>${p.lista.map(x => `<li>${x.parcela === "entrada" ? "Entrada" : "Parcela " + esc(x.parcela)}: ${dBRy(x.data)} · ${fmt(x.valor)}</li>`).join("")}</ol>`;
+  const ultima = p.lista[p.lista.length - 1];
+  const feito = x => mStatus === "realizado" && x.data <= HOJE;
+  const extra = [ent ? `+ entrada de ${fmt(ent.valor)}` : "", iguais ? "" : "centavos ajustados na 1ª"].filter(Boolean).join(" · ");
+  caixa.innerHTML = `<div class="pc-destaque">
+      <div class="pc-lb">Você vai ${mTipo === "entrada" ? "receber" : "pagar"}</div>
+      <div class="pc-grande"><b>${parcelas.length}x</b><span>${fmt(p.parcela)}</span>${extra ? `<em>${esc(extra)}</em>` : ""}</div>
+      <div class="pc-mini">
+        <div><small>Total</small><b>${fmt(p.total)}</b></div>
+        <div class="${p.juros > 0 ? "juros" : ""}"><small>Juros</small><b>${p.juros > 0 ? fmt(p.juros) : "sem juros"}</b></div>
+        <div><small>Última parcela</small><b>${dBRy(ultima.data)}</b></div>
+      </div>
+    </div>
+    <ol class="pc-lista">${p.lista.map(x => `<li class="${x.parcela === "entrada" ? "ent" : ""} ${feito(x) ? "feito" : ""}">
+      <span class="pc-tag">${x.parcela === "entrada" ? "Entrada" : esc(x.parcela)}</span>
+      <span class="pc-data">${dBRy(x.data)}${feito(x) ? "<small>já conta como feito</small>" : x.data === HOJE ? "<small>hoje</small>" : ""}</span>
+      <span class="pc-val">${fmt(x.valor)}</span></li>`).join("")}</ol>`;
 }
 ["#lnRep", "#lnPcN", "#lnPcModo", "#lnPcEntrada", "#lnPcJuros", "#lnPcInt", "#lnPcPrimeira", "#lnValor", "#lnData"]
   .forEach(s => $(s).addEventListener("input", atualizarParcelas));
 $("#lnRep").addEventListener("change", () => { atualizarParcelas(); atualizarDica(); });
+$("#lnParcWrap").addEventListener("click", e => {
+  const seg = e.target.closest(".pc-seg button"), atalho = e.target.closest("#lnPcAtalhos button"), passo = e.target.closest(".pc-passo");
+  if (seg) $("#" + seg.parentElement.dataset.campo).value = seg.dataset.v;
+  else if (atalho) $("#lnPcN").value = atalho.dataset.n;
+  else if (passo) $("#lnPcN").value = Math.min(MAX_PARCELAS, Math.max(1, (Math.round(Number($("#lnPcN").value)) || 1) + Number(passo.dataset.passo)));
+  else return;
+  atualizarParcelas();
+});
 
 $("#segTipo").addEventListener("click", e => {
   const b = e.target.closest("button");
