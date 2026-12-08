@@ -64,6 +64,7 @@ const MODOS_LOGIN = {
   nova:    { titulo: "Senha nova", texto: "Escolha a nova senha da sua conta.", botao: "Salvar senha", senha: "new-password", troca: null },
 };
 let modoLogin = "entrar";
+let bloqueioLoginAte = 0, timerBloqueioLogin = null;
 const planoEscolhido = () => (document.querySelector("input[name=lgPlano]:checked") || {}).value || "mensal";
 /* Versão dos Termos de Uso e da Política de Privacidade (termos.html e privacidade.html).
    Mude junto com a data das páginas: fica guardada na conta como prova do aceite. */
@@ -101,6 +102,18 @@ function avisoLogin(msg, bom) {
   $("#lgMsg").classList.toggle("bom", !!bom);
 }
 
+function iniciarBloqueioLogin(segundos = 60) {
+  bloqueioLoginAte = Date.now() + segundos * 1000;
+  clearInterval(timerBloqueioLogin);
+  const atualizar = () => {
+    const restante = Math.ceil((bloqueioLoginAte - Date.now()) / 1000);
+    if (restante <= 0) { clearInterval(timerBloqueioLogin); timerBloqueioLogin = null; avisoLogin(""); return; }
+    avisoLogin(`Muitas tentativas. Aguarde ${restante}s e tente novamente.`);
+  };
+  atualizar();
+  timerBloqueioLogin = setInterval(atualizar, 1000);
+}
+
 function traduzErro(e) {
   if (e instanceof ErroServidor || (e && e.code === "rede")) return e.message;
   const c = (e && e.code) || "", m = ((e && e.message) || "").toLowerCase();
@@ -110,7 +123,7 @@ function traduzErro(e) {
   if (c === "weak_password" || m.includes("at least")) return "A senha precisa ter pelo menos 6 caracteres.";
   if (c === "same_password") return "A senha nova precisa ser diferente da antiga.";
   if (m.includes("provider is not enabled") || m.includes("unsupported provider")) return "Esse jeito de entrar ainda não foi ligado no Supabase.";
-  if (c.includes("rate_limit") || m.includes("rate limit")) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
+  if (c.includes("rate_limit") || c.includes("over_email_send_rate_limit") || m.includes("rate limit") || m.includes("too many requests")) return "Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.";
   if (m.includes("fetch") || m.includes("network")) return "Sem conexão. Verifique a internet e tente de novo.";
   return "Não deu certo: " + ((e && e.message) || "erro desconhecido");
 }
@@ -142,6 +155,7 @@ function pedirLogin(modo, msg) {
     });
     $("#fmLogin").onsubmit = async e => {
       e.preventDefault();
+      if (Date.now() < bloqueioLoginAte) { iniciarBloqueioLogin(Math.ceil((bloqueioLoginAte - Date.now()) / 1000)); return; }
       const email = $("#lgEmail").value.trim(), senha = $("#lgSenha").value;
       if (modoLogin !== "nova" && !/^\S+@\S+\.\S+$/.test(email)) { avisoLogin("Escreva um e-mail válido."); return; }
       if (MODOS_LOGIN[modoLogin].senha && senha.length < senhaMinima()) { avisoLogin(`A senha precisa ter pelo menos ${senhaMinima()} caracteres.`); return; }
@@ -175,7 +189,9 @@ function pedirLogin(modo, msg) {
         if (modoLogin === "nova") toast("Senha nova salva.");
         resolve(data.session);
       } catch (erro) {
-        avisoLogin(traduzErro(erro));
+        if (erro && (erro.status === 429 || String(erro.code || "").includes("rate_limit") || String(erro.code || "").includes("over_email_send_rate_limit"))) {
+          iniciarBloqueioLogin(Number(erro.retryAfter || erro.retry_after || 60));
+        } else avisoLogin(traduzErro(erro));
       } finally {
         travar(false);
         $("#lgBotaoTxt").textContent = MODOS_LOGIN[modoLogin].botao;
