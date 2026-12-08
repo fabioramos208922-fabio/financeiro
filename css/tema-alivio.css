@@ -1,7 +1,7 @@
 /* nome Alívio: "Alí" claro e "vio" azul-piscina, como na logo */
 .marca-nome{font-family:var(--display);font-weight:800;letter-spacing:-.01em}
 .marca-nome span{color:#1d8fa3}
-/* Tema preto e dourado do app inteiro, combinando com o login (css/fundo-alivio.svg).
+/* Tema Alívio do app inteiro (petróleo e azul-piscina), combinando com o login (css/fundo-alivio.svg).
    Carrega por último e só muda as cores; na impressão continua tudo claro. */
 @media screen{
   :root{
@@ -21,7 +21,7 @@
   }
   body{background:#02100d;color:var(--ink)}
   /* o mesmo desenho do login, fixo atrás do app e apagado para não brigar com os números */
-  body::before{background:url(fundo-alivio.svg) center/cover no-repeat;-webkit-mask-image:none;mask-image:none;opacity:.5}
+  body::before{background:url(fundo-alivio.svg?v=2) center/cover no-repeat;-webkit-mask-image:none;mask-image:none;opacity:.5}
   body::after{background:radial-gradient(70% 60% at 55% 40%,rgb(0 0 0/.72),rgb(0 0 0/.45))}
 
   /* barra lateral */
