@@ -42,24 +42,25 @@ function desenharSaldo(sel, ser, H = 290) {
     return;
   }
   const L = 62, R = 16, T = 22, B = 28, n = ser.length;
-  let lo = Math.min(0, ...idx.map(p => p.v)), hi = Math.max(0, ...idx.map(p => p.v));
-  if (hi === lo) hi = lo + 100;
-  const step = niceStep((hi - lo) / 4);
-  lo = Math.floor(lo / step) * step;
-  hi = Math.ceil(hi / step) * step;
+  // a linha sai do meio da altura e sobe ou desce conforme os lançamentos
+  const meio = idx[0].v, desvio = Math.max(...idx.map(p => Math.abs(p.v - meio)));
+  const alcance = Math.max(desvio * 1.15, Math.abs(meio) * 0.2, 100);
+  const lo = meio - alcance, hi = meio + alcance, step = niceStep(alcance / 2);
   const F = 14; // folga entre o eixo e o primeiro dia
   const x = i => L + F + (W - L - R - F) * i / (n - 1);
   const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   const cor = v => (v < 0 ? "var(--saldo-neg)" : "var(--saldo-pos)");
   const id = "grad-" + sel.slice(1);
+  const y0 = y(Math.max(lo, Math.min(hi, 0))); // altura do zero, ou a borda quando ele fica fora do gráfico
   // azul acima de zero e vermelho abaixo, trocando exatamente na altura do zero
-  const zero = (y(0) - T) / (H - T - B);
+  const zero = (y0 - T) / (H - T - B);
+  const zeroLinha = lo < 0 && hi >= 0 ? Math.min(1, zero + 2 / (H - T - B)) : zero; // saldo zero é azul: só abaixo dele fica vermelho
   const degrade = (nome, paradas) => `<linearGradient id="${nome}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${H - B}">${paradas
     .map(([o, c, op]) => `<stop offset="${o}" style="stop-color:var(--saldo-${c})" stop-opacity="${op}"/>`).join("")}</linearGradient>`;
 
   let g = "";
-  if (lo < 0) g += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${y(lo) - y(0)}" fill="var(--saldo-neg)" opacity=".07"/>`;
-  for (let v = lo; v <= hi + 1e-6; v += step) {
+  if (lo < 0) g += `<rect x="${L}" y="${y0}" width="${W - L - R}" height="${y(lo) - y0}" fill="var(--saldo-neg)" opacity=".07"/>`;
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-6; v += step) {
     g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v) < 1e-6 ? "zero" : "grade"}"/>`
       + textoSVG(L - 8, y(v) + 4, compact(v), { anchor: "end" });
   }
@@ -86,10 +87,10 @@ function desenharSaldo(sel, ser, H = 290) {
   const proj = idx.filter((p, k) => p.proj || (idx[k + 1] && idx[k + 1].proj));
   g += `<g clip-path="url(#${id}-corte)">`;
   if (feito.length > 1) {
-    g += `<path d="${path(feito)} L${x(feito[feito.length - 1].i)} ${y(0)} L${x(feito[0].i)} ${y(0)} Z" fill="url(#${id})"/>
+    g += `<path d="${path(feito)} L${x(feito[feito.length - 1].i)} ${y0} L${x(feito[0].i)} ${y0} Z" fill="url(#${id})"/>
       <path class="linha" d="${path(feito)}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
-  if (proj.length > 1) g += `<path d="${path(proj)} L${x(proj[proj.length - 1].i)} ${y(0)} L${x(proj[0].i)} ${y(0)} Z" fill="url(#${id})" opacity=".6"/>`;
+  if (proj.length > 1) g += `<path d="${path(proj)} L${x(proj[proj.length - 1].i)} ${y0} L${x(proj[0].i)} ${y0} Z" fill="url(#${id})" opacity=".6"/>`;
   if (proj.length > 1) g += `<path d="${path(proj)}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`;
   g += '</g><g class="marcos">';
   const agora = idx.find(p => p.d === HOJE);
@@ -110,7 +111,7 @@ function desenharSaldo(sel, ser, H = 290) {
     + textoSVG(x(ult.i) - 8, y(ult.v) - 10, fmt(ult.v), { anchor: "end", size: 13, fill: cor(ult.v), peso: 700 }) + "</g>";
 
   box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo dia a dia">
-    <defs>${degrade(id, [[0, "pos", 0.34], [zero, "pos", 0], [zero, "neg", 0], [1, "neg", 0.34]])}${degrade(id + "-linha", [[0, "pos", 1], [zero, "pos", 1], [zero, "neg", 1], [1, "neg", 1]])}<clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
+    <defs>${degrade(id, [[0, "pos", 0.34], [zero, "pos", 0], [zero, "neg", 0], [1, "neg", 0.34]])}${degrade(id + "-linha", [[0, "pos", 1], [zeroLinha, "pos", 1], [zeroLinha, "neg", 1], [1, "neg", 1]])}<clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
     ${g}
     <g class="guia" style="display:none"><circle r="11" opacity=".18"/><circle r="5" stroke="var(--surface)" stroke-width="2"/></g>
     <line class="hl" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".25" style="display:none"/>
