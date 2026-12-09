@@ -42,24 +42,25 @@ function desenharSaldo(sel, ser, H = 290) {
     return;
   }
   const L = 62, R = 16, T = 22, B = 28, n = ser.length;
-  // a linha sai do meio da altura e sobe ou desce conforme os lançamentos
-  const meio = idx[0].v, desvio = Math.max(...idx.map(p => Math.abs(p.v - meio)));
-  const alcance = Math.max(desvio * 1.15, Math.abs(meio) * 0.2, 100);
-  const lo = meio - alcance, hi = meio + alcance, step = niceStep(alcance / 2);
-  const F = 14; // folga entre o eixo e o primeiro dia
+  // o zero fica sempre no meio da altura: saldo positivo acima dele, negativo abaixo
+  const alcance = Math.max(100, ...idx.map(p => Math.abs(p.v) * 1.15));
+  const lo = -alcance, hi = alcance, step = niceStep(alcance / 2);
+  const F = 44; // folga entre o eixo e o primeiro dia, onde a linha sai do meio
   const x = i => L + F + (W - L - R - F) * i / (n - 1);
   const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   const cor = v => (v < 0 ? "var(--saldo-neg)" : "var(--saldo-pos)");
   const id = "grad-" + sel.slice(1);
-  const y0 = y(Math.max(lo, Math.min(hi, 0))); // altura do zero, ou a borda quando ele fica fora do gráfico
+  const y0 = y(0);
+  // a linha parte do zero, no eixo, e vai até o saldo do primeiro dia
+  const pts = [{ i: idx[0].i - F * (n - 1) / (W - L - R - F), v: 0, proj: false }, ...idx];
   // azul acima de zero e vermelho abaixo, trocando exatamente na altura do zero
   const zero = (y0 - T) / (H - T - B);
-  const zeroLinha = lo < 0 && hi >= 0 ? Math.min(1, zero + 2 / (H - T - B)) : zero; // saldo zero é azul: só abaixo dele fica vermelho
+  const zeroLinha = zero + 2 / (H - T - B); // saldo zero é azul: só abaixo dele fica vermelho
   const degrade = (nome, paradas) => `<linearGradient id="${nome}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${H - B}">${paradas
     .map(([o, c, op]) => `<stop offset="${o}" style="stop-color:var(--saldo-${c})" stop-opacity="${op}"/>`).join("")}</linearGradient>`;
 
   let g = "";
-  if (lo < 0) g += `<rect x="${L}" y="${y0}" width="${W - L - R}" height="${y(lo) - y0}" fill="var(--saldo-neg)" opacity=".07"/>`;
+  g += `<rect x="${L}" y="${y0}" width="${W - L - R}" height="${y(lo) - y0}" fill="var(--saldo-neg)" opacity=".07"/>`;
   for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-6; v += step) {
     g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v) < 1e-6 ? "zero" : "grade"}"/>`
       + textoSVG(L - 8, y(v) + 4, compact(v), { anchor: "end" });
@@ -75,16 +76,16 @@ function desenharSaldo(sel, ser, H = 290) {
       + textoSVG(x(h), T - 9, "hoje", { anchor: h > n - 2 ? "end" : "middle", fill: "var(--accent)", peso: 700 });
   }
 
-  const inc = inclinacoes(idx), mDe = new Map(idx.map((p, k) => [p.i, inc[k]]));
+  const inc = inclinacoes(pts), mDe = new Map(pts.map((p, k) => [p.i, inc[k]]));
   const xy = (i, v) => x(i).toFixed(1) + " " + y(v).toFixed(1);
   const path = a => a.map((p, k) => {
     if (!k) return "M" + xy(p.i, p.v);
     const o = a[k - 1], t = (p.i - o.i) / 3;
     return "C" + [xy(o.i + t, o.v + mDe.get(o.i) * t), xy(p.i - t, p.v - mDe.get(p.i) * t), xy(p.i, p.v)].join(" ");
   }).join(" ");
-  const feito = idx.filter(p => !p.proj);
+  const feito = pts.filter(p => !p.proj);
   // a linha prevista começa no último ponto realizado
-  const proj = idx.filter((p, k) => p.proj || (idx[k + 1] && idx[k + 1].proj));
+  const proj = pts.filter((p, k) => p.proj || (pts[k + 1] && pts[k + 1].proj));
   g += `<g clip-path="url(#${id}-corte)">`;
   if (feito.length > 1) {
     g += `<path d="${path(feito)} L${x(feito[feito.length - 1].i)} ${y0} L${x(feito[0].i)} ${y0} Z" fill="url(#${id})"/>
@@ -101,7 +102,7 @@ function desenharSaldo(sel, ser, H = 290) {
 
   const ponto = (p, c) => `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="5" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`;
   const min = idx.reduce((a, p) => (p.v < a.v ? p : a)), ult = idx[idx.length - 1];
-  if (min.v < 0 && min !== ult) {
+  if (min.v < 0 && min.v !== ult.v) {
     const anchor = min.i < n * 0.1 ? "start" : min.i > n * 0.9 ? "end" : "middle";
     const cabeEmbaixo = y(min.v) + 18 < H - B;
     g += ponto(min, "var(--saldo-neg)")
@@ -124,13 +125,13 @@ function desenharSaldo(sel, ser, H = 290) {
     const desenho = box.querySelector("svg"), corte = desenho.querySelector(".corte");
     const guia = desenho.querySelector(".guia"), marcos = desenho.querySelector(".marcos");
     const vez = box.vez = (box.vez || 0) + 1;
-    const a = idx[0].i, b = idx[idx.length - 1].i;
+    const a = pts[0].i, b = pts[pts.length - 1].i;
     marcos.classList.add("oculto");
     quadros(2000, t => {
       const s = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, pos = a + (b - a) * s;
-      let k = idx.findIndex(p => p.i >= pos);
-      if (k < 0) k = idx.length - 1;
-      const q = idx[k], p = idx[Math.max(0, k - 1)];
+      let k = pts.findIndex(p => p.i >= pos);
+      if (k < 0) k = pts.length - 1;
+      const q = pts[k], p = pts[Math.max(0, k - 1)];
       const d = q.i - p.i, f = d ? (pos - p.i) / d : 1, f2 = f * f, f3 = f2 * f;
       const v = p.v * (2 * f3 - 3 * f2 + 1) + q.v * (3 * f2 - 2 * f3)
         + d * (mDe.get(p.i) * (f3 - 2 * f2 + f) + mDe.get(q.i) * (f3 - f2));
