@@ -10,7 +10,7 @@
     --ouro:#4fd1e0; --ouro-claro:#a5eef6; --ouro-escuro:#1d8fa3;
     --accent:#4fd1e0; --accent-ink:#03232a; --accent-soft:rgb(79 209 224/.14);
     --in:#5fd6a4; --in-soft:rgb(95 214 164/.13); --in-fill:#34b884;
-    --saldo-pos:#4d9dff; --saldo-neg:#ff5c52;
+    --saldo-pos:#7482ff; --saldo-neg:#ff4b55;
     --out:#ff7d69; --out-soft:rgb(255 110 90/.14); --out-fill:#f0604c;
     --warn:#ffcb6b; --warn-soft:rgb(255 190 80/.13);
     --shadow:0 20px 44px -26px #000;
@@ -108,7 +108,6 @@
 
   /* gráficos */
   .chart .zero{stroke:rgb(150 230 240/.35)}
-  .chart .linha{filter:drop-shadow(0 3px 8px rgb(79 209 224/.4))}
   .marcos text{stroke:#03121a}
   .bar .fl{box-shadow:0 0 14px -2px rgb(79 209 224/.5)}
   .pd-q-antes,.pd-antes{background:rgb(165 238 246/.3)}

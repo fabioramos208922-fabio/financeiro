@@ -84,7 +84,6 @@ td.num{font-family:var(--display)}
 /* gráficos */
 .chart .grade{stroke:var(--line);stroke-dasharray:2 5}
 .chart .zero{stroke:#9fb3d9}
-.chart .linha{filter:drop-shadow(0 3px 7px rgba(18,87,255,.35))}
 .tip{color:#fff;background:#06194a;border:1px solid #2b4a99;border-radius:12px;padding:9px 13px}
 .tip b{font-size:1.1rem}
 .bar .tr{height:10px}

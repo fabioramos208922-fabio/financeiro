@@ -103,7 +103,7 @@ input[type=text],input[type=date],input[type=month],select{background:var(--surf
 .legend{display:flex;gap:14px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}
 .legend span{display:flex;align-items:center;gap:6px}
 .legend i{width:18px;height:0;border-top:2.5px solid var(--saldo-pos);display:block}
-.legend i.d{border-top-style:dashed;border-top-color:var(--muted)}
+.chart .balao{fill:#1b1a6b;stroke-width:1.2}
 .legend i.n{border-top-color:var(--saldo-neg)}
 
 /* conta da projeção: saldo hoje + entra − sai = previsto */

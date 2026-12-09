@@ -41,18 +41,15 @@ function desenharSaldo(sel, ser, H = 290) {
     box.innerHTML = vazio("Ainda não há dias suficientes para desenhar o gráfico.");
     return;
   }
-  const L = 62, R = 16, T = 22, B = 28, n = ser.length;
+  const estreito = W < 520, L = estreito ? 56 : 82, R = 26, T = 46, B = 30, n = ser.length;
   // o zero fica sempre no meio da altura: saldo positivo acima dele, negativo abaixo
-  const alcance = Math.max(100, ...idx.map(p => Math.abs(p.v) * 1.15));
-  const lo = -alcance, hi = alcance, step = niceStep(alcance / 2);
-  const F = 44; // folga entre o eixo e o primeiro dia, onde a linha sai do meio
-  const x = i => L + F + (W - L - R - F) * i / (n - 1);
+  const maior = Math.max(100, ...idx.map(p => Math.abs(p.v) * 1.08)), step = niceStep(maior / 4);
+  const hi = Math.ceil(maior / step) * step, lo = -hi;
+  const x = i => L + (W - L - R) * i / (n - 1);
   const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
   const cor = v => (v < 0 ? "var(--saldo-neg)" : "var(--saldo-pos)");
   const id = "grad-" + sel.slice(1);
   const y0 = y(0);
-  // a linha parte do zero, no eixo, e vai até o saldo do primeiro dia
-  const pts = [{ i: idx[0].i - F * (n - 1) / (W - L - R - F), v: 0, proj: false }, ...idx];
   // azul acima de zero e vermelho abaixo, trocando exatamente na altura do zero
   const zero = (y0 - T) / (H - T - B);
   const zeroLinha = zero + 2 / (H - T - B); // saldo zero é azul: só abaixo dele fica vermelho
@@ -60,39 +57,41 @@ function desenharSaldo(sel, ser, H = 290) {
     .map(([o, c, op]) => `<stop offset="${o}" style="stop-color:var(--saldo-${c})" stop-opacity="${op}"/>`).join("")}</linearGradient>`;
 
   let g = "";
-  g += `<rect x="${L}" y="${y0}" width="${W - L - R}" height="${y(lo) - y0}" fill="var(--saldo-neg)" opacity=".07"/>`;
-  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-6; v += step) {
-    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v) < 1e-6 ? "zero" : "grade"}"/>`
-      + textoSVG(L - 8, y(v) + 4, compact(v), { anchor: "end" });
+  for (let v = lo; v <= hi + 1e-6; v += step) {
+    const zeroAqui = Math.abs(v) < 1e-6, rot = zeroAqui ? "0" : compact(Math.abs(v));
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${zeroAqui ? "zero" : "grade"}"${zeroAqui ? ' stroke-dasharray="6 4"' : ""}/>`
+      + textoSVG(L - 10, y(v) + 4, (v < -1e-6 ? "−" : "") + (estreito ? "" : "R$ ") + rot, { anchor: "end" });
   }
-  const ticks = Math.min(Math.max(2, Math.floor(W / 85)), n);
-  for (let k = 0; k < ticks; k++) {
-    const i = Math.round(k * (n - 1) / (ticks - 1));
-    g += textoSVG(x(i), H - 8, dBR(ser[i].d));
+  // datas em intervalos iguais, sempre com o último dia
+  const passo = Math.max(1, Math.ceil((n - 1) / Math.max(1, Math.min(9, Math.floor((W - L) / 80))))), datas = [];
+  for (let i = 0; i < n; i += passo) datas.push(i);
+  if (n - 1 - datas[datas.length - 1] < passo * 0.7 && datas.length > 1) datas.pop();
+  if (datas[datas.length - 1] !== n - 1) datas.push(n - 1);
+  for (const i of datas) {
+    g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" class="grade"/>` + textoSVG(x(i), H - 8, dBR(ser[i].d));
   }
   const h = ser.findIndex(p => p.d === HOJE);
   if (h >= 0) {
     g += `<line x1="${x(h)}" x2="${x(h)}" y1="${T - 6}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="2 3"/>`
       + textoSVG(x(h), T - 9, "hoje", { anchor: h > n - 2 ? "end" : "middle", fill: "var(--accent)", peso: 700 });
+    if (!estreito && n - 1 - h > n * 0.2) g += textoSVG(x(h) + 26, T - 9, "previsto →", { anchor: "start" });
   }
 
-  const inc = inclinacoes(pts), mDe = new Map(pts.map((p, k) => [p.i, inc[k]]));
+  const inc = inclinacoes(idx), mDe = new Map(idx.map((p, k) => [p.i, inc[k]]));
   const xy = (i, v) => x(i).toFixed(1) + " " + y(v).toFixed(1);
   const path = a => a.map((p, k) => {
     if (!k) return "M" + xy(p.i, p.v);
     const o = a[k - 1], t = (p.i - o.i) / 3;
     return "C" + [xy(o.i + t, o.v + mDe.get(o.i) * t), xy(p.i - t, p.v - mDe.get(p.i) * t), xy(p.i, p.v)].join(" ");
   }).join(" ");
-  const feito = pts.filter(p => !p.proj);
-  // a linha prevista começa no último ponto realizado
-  const proj = pts.filter((p, k) => p.proj || (pts[k + 1] && pts[k + 1].proj));
-  g += `<g clip-path="url(#${id}-corte)">`;
-  if (feito.length > 1) {
-    g += `<path d="${path(feito)} L${x(feito[feito.length - 1].i)} ${y0} L${x(feito[0].i)} ${y0} Z" fill="url(#${id})"/>
-      <path class="linha" d="${path(feito)}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-  }
-  if (proj.length > 1) g += `<path d="${path(proj)} L${x(proj[proj.length - 1].i)} ${y0} L${x(proj[0].i)} ${y0} Z" fill="url(#${id})" opacity=".6"/>`;
-  if (proj.length > 1) g += `<path d="${path(proj)}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`;
+  const linha = path(idx), fechada = `${linha} L${x(idx[idx.length - 1].i)} ${y0} L${x(idx[0].i)} ${y0} Z`;
+  g += `<g clip-path="url(#${id}-corte)"><path d="${fechada}" fill="url(#${id})"/>
+    <path d="${linha}" fill="none" stroke="url(#${id}-linha)" stroke-width="7" opacity=".55" filter="url(#${id}-brilho)"/>
+    <path d="${linha}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // um ponto em cada dia em que o dinheiro se mexeu; onde nada muda, a linha fica parada
+  const raio = estreito || n > 45 ? 2.4 : 3.4;
+  g += idx.filter((p, k) => k && k < idx.length - 1 && p.v !== idx[k - 1].v)
+    .map(p => `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${raio}" fill="#fff" stroke="${cor(p.v)}" stroke-width="1.6"/>`).join("");
   g += '</g><g class="marcos">';
   const agora = idx.find(p => p.d === HOJE);
   if (agora && agora !== idx[idx.length - 1]) {
@@ -102,17 +101,21 @@ function desenharSaldo(sel, ser, H = 290) {
 
   const ponto = (p, c) => `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="5" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`;
   const min = idx.reduce((a, p) => (p.v < a.v ? p : a)), ult = idx[idx.length - 1];
-  if (min.v < 0 && min.v !== ult.v) {
+  if (min.v < 0 && min.v !== ult.v && ult.i - min.i > n * 0.15) {
     const anchor = min.i < n * 0.1 ? "start" : min.i > n * 0.9 ? "end" : "middle";
     const cabeEmbaixo = y(min.v) + 18 < H - B;
     g += ponto(min, "var(--saldo-neg)")
       + textoSVG(x(min.i), y(min.v) + (cabeEmbaixo ? 18 : -10), fmt(min.v), { anchor, size: 11.5, fill: "var(--saldo-neg)", peso: 700 });
   }
-  g += ponto(ult, cor(ult.v))
-    + textoSVG(x(ult.i) - 8, y(ult.v) - 10, fmt(ult.v), { anchor: "end", size: 13, fill: cor(ult.v), peso: 700 }) + "</g>";
+  // saldo no fim do período, em destaque
+  const rotUlt = fmt(ult.v), larg = rotUlt.length * 7.6 + 22, bx = Math.min(x(ult.i) - larg / 2, W - larg - 2);
+  const by = ult.v < 0 && y(ult.v) + 42 < H - B ? y(ult.v) + 16 : y(ult.v) - 42; // balão do lado de fora da linha
+  g += `<circle cx="${x(ult.i)}" cy="${y(ult.v)}" r="11" fill="${cor(ult.v)}" opacity=".35"/><circle cx="${x(ult.i)}" cy="${y(ult.v)}" r="5.5" fill="#fff" stroke="${cor(ult.v)}" stroke-width="2.5"/>
+    <rect x="${bx}" y="${by}" width="${larg}" height="26" rx="8" class="balao" stroke="${cor(ult.v)}"/>`
+    + textoSVG(bx + larg / 2, by + 17.5, rotUlt, { size: 13, fill: "#fff", peso: 700 }) + "</g>";
 
   box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo dia a dia">
-    <defs>${degrade(id, [[0, "pos", 0.34], [zero, "pos", 0], [zero, "neg", 0], [1, "neg", 0.34]])}${degrade(id + "-linha", [[0, "pos", 1], [zeroLinha, "pos", 1], [zeroLinha, "neg", 1], [1, "neg", 1]])}<clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
+    <defs>${degrade(id, [[0, "pos", 0.75], [zero, "pos", 0.14], [zero, "neg", 0.14], [1, "neg", 0.75]])}${degrade(id + "-linha", [[0, "pos", 1], [zeroLinha, "pos", 1], [zeroLinha, "neg", 1], [1, "neg", 1]])}<filter id="${id}-brilho" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="5"/></filter><clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
     ${g}
     <g class="guia" style="display:none"><circle r="11" opacity=".18"/><circle r="5" stroke="var(--surface)" stroke-width="2"/></g>
     <line class="hl" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".25" style="display:none"/>
@@ -125,13 +128,13 @@ function desenharSaldo(sel, ser, H = 290) {
     const desenho = box.querySelector("svg"), corte = desenho.querySelector(".corte");
     const guia = desenho.querySelector(".guia"), marcos = desenho.querySelector(".marcos");
     const vez = box.vez = (box.vez || 0) + 1;
-    const a = pts[0].i, b = pts[pts.length - 1].i;
+    const a = idx[0].i, b = idx[idx.length - 1].i;
     marcos.classList.add("oculto");
     quadros(2000, t => {
       const s = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, pos = a + (b - a) * s;
-      let k = pts.findIndex(p => p.i >= pos);
-      if (k < 0) k = pts.length - 1;
-      const q = pts[k], p = pts[Math.max(0, k - 1)];
+      let k = idx.findIndex(p => p.i >= pos);
+      if (k < 0) k = idx.length - 1;
+      const q = idx[k], p = idx[Math.max(0, k - 1)];
       const d = q.i - p.i, f = d ? (pos - p.i) / d : 1, f2 = f * f, f3 = f2 * f;
       const v = p.v * (2 * f3 - 3 * f2 + 1) + q.v * (3 * f2 - 2 * f3)
         + d * (mDe.get(p.i) * (f3 - 2 * f2 + f) + mDe.get(q.i) * (f3 - f2));
@@ -145,19 +148,19 @@ function desenharSaldo(sel, ser, H = 290) {
 
   /* dica ao passar o mouse ou o dedo */
   const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
-  const linha = svg.querySelector(".hl"), marca = svg.querySelector(".hd");
+  const regua = svg.querySelector(".hl"), marca = svg.querySelector(".hd");
   const mostrar = ev => {
     const r = svg.getBoundingClientRect(), escala = W / r.width;
     const px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) * escala;
-    const i = Math.max(0, Math.min(n - 1, Math.round((px - L - F) / (W - L - R - F) * (n - 1))));
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / (W - L - R) * (n - 1))));
     const p = ser[i];
     if (p.v === null) return;
-    linha.setAttribute("x1", x(i));
-    linha.setAttribute("x2", x(i));
+    regua.setAttribute("x1", x(i));
+    regua.setAttribute("x2", x(i));
     marca.setAttribute("cx", x(i));
     marca.setAttribute("cy", y(p.v));
     marca.setAttribute("fill", cor(p.v));
-    linha.style.display = marca.style.display = "";
+    regua.style.display = marca.style.display = "";
     tip.innerHTML = `${SEM_L[wd(p.d)]}, ${dLong(p.d)}${p.proj ? " (previsto)" : p.d === HOJE ? " (hoje)" : ""}<br><b style="color:${cor(p.v)}">${fmt(p.v)}</b>`
       + (p.e ? `<br>entra ${fmt(p.e)}` : "") + (p.s ? `<br>sai ${fmt(p.s)}` : "");
     tip.style.display = "block";
@@ -165,7 +168,7 @@ function desenharSaldo(sel, ser, H = 290) {
     tip.style.left = Math.max(meia, Math.min(r.width - meia, x(i) / escala)) + "px";
     tip.style.top = y(p.v) / escala + "px";
   };
-  const esconder = () => { tip.style.display = linha.style.display = marca.style.display = "none"; };
+  const esconder = () => { tip.style.display = regua.style.display = marca.style.display = "none"; };
   svg.addEventListener("mousemove", mostrar);
   svg.addEventListener("touchmove", mostrar, { passive: true });
   svg.addEventListener("mouseleave", esconder);
