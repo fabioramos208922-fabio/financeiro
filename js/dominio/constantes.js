@@ -19,7 +19,7 @@ const CATS = {
 };
 /* Categorias descontadas para chegar à margem de contribuição. */
 const CUSTO_VAR = ["variavel", "fornecedor", "imposto"];
-/* Formas que entram na média de vendas da projeção. */
+/* Formas que entram na média de vendas (na projeção, só se a pessoa ligar em Configurações). */
 const FORMAS_A_VISTA = ["dinheiro", "pix", "debito"];
 
 const COR_NEUTRA = "#7b8794";

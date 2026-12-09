@@ -172,7 +172,7 @@ function lerBackup(texto) {
     nome: String(b.cfg.nome || "Meu negócio"),
     saldoInicial: numero(b.cfg.saldoInicial),
     saldoData: b.cfg.saldoData,
-    projVendas: b.cfg.projVendas !== false,
+    projMedia: b.cfg.projMedia === true,
     regras: lista(b.cfg.regras)
       .filter(r => typeof r.k === "string" && (r.tipo === "entrada" ? daLista(formas, r.v) : r.tipo === "saida" && daLista(cats, r.v)))
       .map(r => ({ k: r.k, tipo: r.tipo, v: r.v })),

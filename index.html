@@ -9,16 +9,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=2317e22a">
+<link rel="stylesheet" href="css/base.css?v=a5d5685b">
 <link rel="stylesheet" href="css/layout.css?v=ac09f83c">
-<link rel="stylesheet" href="css/componentes.css?v=df249505">
+<link rel="stylesheet" href="css/componentes.css?v=13cda9ec">
 <link rel="stylesheet" href="css/futurista.css?v=ea021b86">
 <link rel="stylesheet" href="css/completo.css?v=37d28028">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
 <link rel="stylesheet" href="css/conta.css?v=ebc067a6">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
 <link rel="stylesheet" href="css/vidro-site.css?v=ff30121e">
-<link rel="stylesheet" href="css/tema-alivio.css?v=f402b4e2">
+<link rel="stylesheet" href="css/tema-alivio.css?v=f7223238">
 </head>
 <body>
 <header class="top">
@@ -66,7 +66,7 @@
       <div class="card hero" id="hero"></div>
       <div class="card painel-grafico">
         <div class="card-h"><div><h3 id="tituloGrafico">Saldo dia a dia</h3><span class="small muted" id="notaGrafico"></span></div><span class="sp"></span>
-          <div class="legend"><span><i></i>realizado</span><span><i class="d"></i>previsto</span></div></div>
+          <div class="legend"><span><i></i>saldo positivo</span><span><i class="n"></i>saldo negativo</span><span><i class="d"></i>previsto</span></div></div>
         <div class="chart-box" id="chartHoje"></div>
       </div>
     </div>
@@ -109,8 +109,9 @@
           <button data-h="60" aria-pressed="false">60 dias</button>
         </div>
       </div>
+      <div class="pj-conta" id="projConta"></div>
       <div id="alertProj"></div>
-      <div class="card-h" style="margin:18px 0 6px"><span class="small muted" id="projNota"></span><span class="sp"></span><div class="legend"><span><i></i>realizado</span><span><i class="d"></i>previsto</span><span><i class="z"></i>abaixo de zero</span></div></div>
+      <div class="card-h" style="margin:18px 0 6px"><span class="small muted" id="projNota"></span><span class="sp"></span><div class="legend"><span><i></i>saldo positivo</span><span><i class="n"></i>saldo negativo</span><span><i class="d"></i>previsto</span></div></div>
       <div class="chart-box" id="chartProj"></div>
     </div>
     <div class="grid2 eq">
@@ -263,7 +264,7 @@
         <div class="f"><label for="cfData">Data do saldo inicial</label><input type="date" id="cfData"></div>
       </div>
       <p class="small muted">Lançamentos antes dessa data não mexem no saldo (já estão dentro do saldo inicial), mas continuam aparecendo no resultado do mês.</p>
-      <label class="switch" for="cfMedia"><input type="checkbox" id="cfMedia"> <span>Somar a média de vendas do dia (dinheiro, Pix e débito das últimas 4 semanas) na projeção</span></label>
+      <label class="switch" for="cfMedia"><input type="checkbox" id="cfMedia"> <span>Somar também uma média de vendas na projeção (dinheiro, Pix e débito das últimas 4 semanas). Desligado, a projeção usa só o que você lançou.</span></label>
       <div style="margin-top:14px"><button class="btn pri" id="cfSalvar">Salvar</button></div>
     </div>
     <div class="card" id="imCard">
@@ -574,35 +575,35 @@
 <div class="toast" id="toast" role="status"></div>
 
 <!-- A ordem importa: regras de negócio, depois estado, telas e por fim a inicialização. -->
-<script src="js/dominio/constantes.js?v=d47619ee"></script>
+<script src="js/dominio/constantes.js?v=92b1698b"></script>
 <script src="js/dominio/datas.js?v=0c784b01"></script>
 <script src="js/dominio/valores.js?v=55a5ddc0"></script>
-<script src="js/dominio/calculos.js?v=2322358f"></script>
+<script src="js/dominio/calculos.js?v=3d2ff733"></script>
 <script src="js/dominio/leitura-extrato.js?v=b39ef925"></script>
 <script src="js/dominio/classificacao.js?v=1f19aa3e"></script>
-<script src="js/dominio/demo.js?v=6d301012"></script>
+<script src="js/dominio/demo.js?v=2e78ca71"></script>
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
-<script src="js/dominio/gestao.js?v=0c1078bd"></script>
+<script src="js/dominio/gestao.js?v=f79ba6aa"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
 <script src="js/dominio/assinatura.js?v=8fa2c224"></script>
 <script src="js/util.js?v=2afab847"></script>
 <script src="js/nuvem-config.js?v=97c189ed"></script>
 <script src="js/servidor.js?v=b44af05d"></script>
-<script src="js/estado.js?v=e8e94ba1"></script>
+<script src="js/estado.js?v=e923b84f"></script>
 <script src="js/animacao.js?v=f77a4f3a"></script>
-<script src="js/componentes.js?v=62204d2f"></script>
-<script src="js/graficos.js?v=76b4d0d4"></script>
-<script src="js/conta.js?v=5cb3ea58"></script>
+<script src="js/componentes.js?v=a31cb2c5"></script>
+<script src="js/graficos.js?v=c21a00f4"></script>
+<script src="js/conta.js?v=36b5f03b"></script>
 <script src="js/assinatura.js?v=bf63a82c"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/vidro-site.js?v=db07f6f1"></script>
 <script src="js/telas/hoje.js?v=50206fd4"></script>
 <script src="js/telas/painel.js?v=98aede6e"></script>
-<script src="js/telas/projecao.js?v=3ed4121b"></script>
+<script src="js/telas/projecao.js?v=9f6b4ed4"></script>
 <script src="js/telas/personalizadas.js?v=2f97867c"></script>
 <script src="js/telas/lancamentos.js?v=b2d953b9"></script>
 <script src="js/telas/resultado.js?v=7aab943b"></script>
-<script src="js/telas/configuracoes.js?v=65f0c527"></script>
+<script src="js/telas/configuracoes.js?v=de5652e7"></script>
 <script src="js/telas/extrato.js?v=25b47f9a"></script>
 <script src="js/telas/contatos.js?v=7ccf6679"></script>
 <script src="js/telas/integracoes.js?v=7e885482"></script>

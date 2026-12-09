@@ -9,7 +9,7 @@ function renderCfg() {
   $("#cfNome").value = cfg.nome || "";
   $("#cfSaldo").value = fmtCampo(cfg.saldoInicial);
   $("#cfData").value = cfg.saldoData;
-  $("#cfMedia").checked = cfg.projVendas !== false;
+  $("#cfMedia").checked = cfg.projMedia === true;
 }
 
 function renderRegras() {
@@ -26,7 +26,7 @@ $("#cfSalvar").onclick = () => {
   cfg.nome = $("#cfNome").value.trim() || cfg.nome;
   cfg.saldoInicial = arred(saldo);
   cfg.saldoData = $("#cfData").value || cfg.saldoData;
-  cfg.projVendas = $("#cfMedia").checked;
+  cfg.projMedia = $("#cfMedia").checked;
   persist("cfg");
   render();
   toast(demo ? "Alterado na demonstração (não é salvo)" : "Configurações salvas");
@@ -92,7 +92,7 @@ $("#fmStart").addEventListener("submit", e => {
   const saldo = parseBR($("#obSaldo").value || "0");
   if (isNaN(saldo)) { toast("Saldo inválido. Exemplo: 2.500,00"); return; }
   fecharModal("#mdStart");
-  real.cfg = { nome: $("#obNome").value.trim() || "Meu negócio", saldoInicial: arred(saldo), saldoData: HOJE, regras: [], projVendas: true };
+  real.cfg = { nome: $("#obNome").value.trim() || "Meu negócio", saldoInicial: arred(saldo), saldoData: HOJE, regras: [] };
   sairDemo();
   persist("cfg");
   showTab("hoje");

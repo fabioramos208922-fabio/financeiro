@@ -115,7 +115,7 @@ function sairDemo() { usarDadosReais(); limparImportacao(); render(); }
 /* Quem ainda não tem dados começa com tudo zerado. Grava a data de início já,
    para o saldo continuar certo nas próximas visitas. */
 function iniciarZerado() {
-  real.cfg = { nome: "Meu negócio", saldoInicial: 0, saldoData: HOJE, regras: [], projVendas: true };
+  real.cfg = { nome: "Meu negócio", saldoInicial: 0, saldoData: HOJE, regras: [] };
   sairDemo();
   persist("cfg");
 }

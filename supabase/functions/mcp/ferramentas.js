@@ -48,7 +48,7 @@ function contexto(dados, hoje) {
   D.aplicarPersonalizadas(cfg.personalizadas); // nomes das formas e categorias criadas pela pessoa
   const contatos = Array.isArray(cfg.contatos) ? cfg.contatos : [];
   const porId = new Map(contatos.map(c => [c.id, c]));
-  const med = cfg.projVendas === false ? null : D.mediaVendas(itens, hoje);
+  const med = cfg.projMedia === true ? D.mediaVendas(itens, hoje) : null;
   const comImposto = its => (its.some(l => l.auto) ? its : its.concat(D.impostoEstimado(its, cfg.imposto, hoje, med)));
   return { cfg, itens, hoje, porId, med, comImposto };
 }
@@ -180,7 +180,7 @@ export const FERRAMENTAS = [
   {
     name: "projecao_de_caixa",
     title: "Projeção de caixa",
-    description: "Como o saldo deve ficar nos próximos dias (contas a pagar e a receber, média de vendas e imposto estimado), com o menor saldo e o primeiro dia negativo.",
+    description: "Como o saldo deve ficar nos próximos dias (saldo de hoje mais o que está lançado a receber, menos o que está lançado a pagar; imposto estimado e média de vendas só se ligados em Configurações), com o menor saldo e o primeiro dia negativo.",
     inputSchema: { type: "object", additionalProperties: false, properties: {
       dias: { type: "integer", minimum: 1, maximum: 180, default: 30 },
     } },

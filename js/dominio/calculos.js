@@ -48,25 +48,35 @@ function mediaEntradasDia(itens, hoje) {
   return soma(doMes) / Math.max(1, dia - 1);
 }
 
-/* Série diária de inicio a fim. Antes de hoje: realizado. De hoje em diante: projetado,
-   com as vendas médias a partir de amanhã. Contas a pagar vencidas contam hoje (ainda
-   precisam ser pagas); valores a receber vencidos ficam de fora (ver atrasadosReceber). */
-function serie(itens, cfg, hoje, inicio, fim, med) {
-  const out = [];
-  const base = saldoRealizado(itens, cfg, hoje);
-  const futuros = itens
+/* O que ainda vai mexer no caixa, sempre a partir de lançamentos: [{ d: dia em que conta, l: lançamento }].
+   Conta a pagar vencida conta hoje (ainda precisa ser paga); valor a receber vencido fica
+   de fora (ver atrasadosReceber). */
+function movimentosFuturos(itens, cfg, hoje) {
+  return itens
     .filter(l => l.status === "previsto" ? !(l.tipo === "entrada" && l.data < hoje) : l.data > hoje && l.data >= cfg.saldoData)
-    .map(l => ({ d: l.data < hoje ? hoje : l.data, v: signed(l) }));
-  let vendas = 0;
+    .map(l => ({ d: l.data < hoje ? hoje : l.data, l }));
+}
+
+/* Série diária de inicio a fim: v = saldo no fim do dia, e = entra, s = sai.
+   Antes de hoje: realizado. De hoje em diante: saldo de hoje + a receber − a pagar, dia a dia.
+   med (opcional) soma a média de vendas a partir de amanhã; null = só o que está lançado. */
+function serie(itens, cfg, hoje, inicio, fim, med) {
+  const feitos = itens
+    .filter(l => l.status === "realizado" && l.data >= cfg.saldoData && l.data <= hoje)
+    .map(l => ({ d: l.data, l }));
+  const dias = new Map();
+  let saldo = Number(cfg.saldoInicial) || 0;
+  for (const { d, l } of feitos.concat(movimentosFuturos(itens, cfg, hoje))) {
+    if (d < inicio) { saldo += signed(l); continue; }
+    const x = dias.get(d) || { e: 0, s: 0 };
+    x[l.tipo === "entrada" ? "e" : "s"] += l.valor;
+    dias.set(d, x);
+  }
+  const out = [];
   for (let d = inicio; d <= fim; d = addDays(d, 1)) {
-    if (d < hoje) {
-      out.push({ d, v: d < cfg.saldoData ? null : saldoRealizado(itens, cfg, d), proj: false });
-      continue;
-    }
-    if (d > hoje && med) vendas += med[wd(d)] || 0;
-    let v = base + vendas;
-    for (const p of futuros) if (p.d <= d) v += p.v;
-    out.push({ d, v: arred(v), proj: d > hoje });
+    const { e, s } = dias.get(d) || { e: 0, s: 0 }, vendas = d > hoje && med ? med[wd(d)] || 0 : 0;
+    saldo += e + vendas - s;
+    out.push({ d, v: d < hoje && d < cfg.saldoData ? null : arred(saldo), e: arred(e + vendas), s: arred(s), proj: d > hoje });
   }
   return out;
 }

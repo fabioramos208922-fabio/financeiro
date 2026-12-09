@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,movimentosFuturos,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -57,6 +57,7 @@ test("saldo e projeção", () => {
   ];
   const s = d.serie(it, cfg, "2026-02-03", "2026-02-01", "2026-02-05", null);
   eq(s.map(p => p.v), [100, 150, 120, 127, -73]);
+  eq(s.map(p => [p.e, p.s]), [[0, 0], [50, 0], [0, 30], [7, 0], [0, 200]]);
   eq(d.analisa(s).primeiroNeg.d, "2026-02-05");
   eq(d.mediaEntradasDia(it, "2026-02-03"), 25);
 });
@@ -225,6 +226,24 @@ test("projeção: atrasados a receber ficam fora, a pagar vencido conta hoje", (
   const s = d.serie(itens, cfg, hoje, hoje, "2026-12-06", null);
   eq(s.map(p => p.v), [800, 800, 1100, 1100]);
   eq(d.atrasadosReceber(itens, hoje).length, 1);
+});
+
+test("projeção só com lançamentos: saldo hoje + a receber − a pagar", () => {
+  const hoje = "2026-12-09", fim = "2027-01-08";
+  for (const cfg of [{ saldoInicial: 100, saldoData: "2026-12-01" }, { saldoInicial: -50, saldoData: "2026-12-01", projVendas: true }]) {
+    const itens = [
+      { tipo: "entrada", status: "realizado", valor: 900, forma: "pix", data: "2026-12-05" },   // venda passada não se repete
+      { tipo: "entrada", status: "previsto", valor: 400, data: "2026-12-20" },
+      { tipo: "saida", status: "previsto", valor: 1500, data: "2026-12-22" },
+      { tipo: "entrada", status: "previsto", valor: 999, data: "2027-03-01" },                  // depois do período
+    ];
+    const s = d.serie(itens, cfg, hoje, hoje, fim, null), v = dia => s.find(p => p.d === dia).v, base = cfg.saldoInicial + 900;
+    eq([v(hoje), v("2026-12-19"), v("2026-12-20"), v("2026-12-22"), v(fim)], [base, base, base + 400, base - 1100, base - 1100]);
+    const mov = d.movimentosFuturos(itens, cfg, hoje).filter(m => m.d <= fim);
+    eq(mov.reduce((t, m) => t + (m.l.tipo === "entrada" ? m.l.valor : -m.l.valor), base), s[s.length - 1].v);
+    // começar o gráfico antes de hoje não muda a previsão
+    eq(d.serie(itens, cfg, hoje, "2026-12-03", fim, null).slice(6), s);
+  }
 });
 
 test("média de vendas: semanas reais e sem recebimento de fiado", () => {
@@ -402,7 +421,7 @@ test("integração MCP: dominio.js em dia, protocolo e números iguais aos do si
 
   // números iguais aos do site
   const cfg = dados.cfg, itens = dados.itens;
-  const med = d.mediaVendas(itens, hoje), comImp = itens.concat(d.impostoEstimado(itens, cfg.imposto, hoje, med));
+  const med = null, comImp = itens.concat(d.impostoEstimado(itens, cfg.imposto, hoje, med));
   const res = (await chamar("resumo_financeiro")).structuredContent;
   eq(res.saldo_hoje, d.saldoRealizado(itens, cfg, hoje));
   const fimMes = "2026-12-31", aMes = d.analisa(d.serie(comImp, cfg, hoje, hoje, fimMes, med));

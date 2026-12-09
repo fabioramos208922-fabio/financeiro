@@ -50,11 +50,15 @@ function desenharSaldo(sel, ser, H = 290) {
   const F = 14; // folga entre o eixo e o primeiro dia
   const x = i => L + F + (W - L - R - F) * i / (n - 1);
   const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  const cor = v => (v < 0 ? "var(--out)" : "var(--accent)");
+  const cor = v => (v < 0 ? "var(--saldo-neg)" : "var(--saldo-pos)");
   const id = "grad-" + sel.slice(1);
+  // azul acima de zero e vermelho abaixo, trocando exatamente na altura do zero
+  const zero = (y(0) - T) / (H - T - B);
+  const degrade = (nome, paradas) => `<linearGradient id="${nome}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${T}" y2="${H - B}">${paradas
+    .map(([o, c, op]) => `<stop offset="${o}" style="stop-color:var(--saldo-${c})" stop-opacity="${op}"/>`).join("")}</linearGradient>`;
 
   let g = "";
-  if (lo < 0) g += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${y(lo) - y(0)}" fill="var(--out)" opacity=".07"/>`;
+  if (lo < 0) g += `<rect x="${L}" y="${y(0)}" width="${W - L - R}" height="${y(lo) - y(0)}" fill="var(--saldo-neg)" opacity=".07"/>`;
   for (let v = lo; v <= hi + 1e-6; v += step) {
     g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v) < 1e-6 ? "zero" : "grade"}"/>`
       + textoSVG(L - 8, y(v) + 4, compact(v), { anchor: "end" });
@@ -83,10 +87,10 @@ function desenharSaldo(sel, ser, H = 290) {
   g += `<g clip-path="url(#${id}-corte)">`;
   if (feito.length > 1) {
     g += `<path d="${path(feito)} L${x(feito[feito.length - 1].i)} ${y(0)} L${x(feito[0].i)} ${y(0)} Z" fill="url(#${id})"/>
-      <path class="linha" d="${path(feito)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+      <path class="linha" d="${path(feito)}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
-  if (proj.length > 1) g += `<path d="${path(proj)} L${x(proj[proj.length - 1].i)} ${y(0)} L${x(proj[0].i)} ${y(0)} Z" fill="url(#${id})" opacity=".45"/>`;
-  if (proj.length > 1) g += `<path d="${path(proj)}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-dasharray="6 5" stroke-linejoin="round" opacity=".8"/>`;
+  if (proj.length > 1) g += `<path d="${path(proj)} L${x(proj[proj.length - 1].i)} ${y(0)} L${x(proj[0].i)} ${y(0)} Z" fill="url(#${id})" opacity=".6"/>`;
+  if (proj.length > 1) g += `<path d="${path(proj)}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>`;
   g += '</g><g class="marcos">';
   const agora = idx.find(p => p.d === HOJE);
   if (agora && agora !== idx[idx.length - 1]) {
@@ -99,14 +103,14 @@ function desenharSaldo(sel, ser, H = 290) {
   if (min.v < 0 && min !== ult) {
     const anchor = min.i < n * 0.1 ? "start" : min.i > n * 0.9 ? "end" : "middle";
     const cabeEmbaixo = y(min.v) + 18 < H - B;
-    g += ponto(min, "var(--out)")
-      + textoSVG(x(min.i), y(min.v) + (cabeEmbaixo ? 18 : -10), fmt(min.v), { anchor, size: 11.5, fill: "var(--out)", peso: 700 });
+    g += ponto(min, "var(--saldo-neg)")
+      + textoSVG(x(min.i), y(min.v) + (cabeEmbaixo ? 18 : -10), fmt(min.v), { anchor, size: 11.5, fill: "var(--saldo-neg)", peso: 700 });
   }
   g += ponto(ult, cor(ult.v))
-    + textoSVG(x(ult.i) - 8, y(ult.v) - 10, fmt(ult.v), { anchor: "end", size: 13, fill: ult.v < 0 ? "var(--out)" : "var(--ink)", peso: 700 }) + "</g>";
+    + textoSVG(x(ult.i) - 8, y(ult.v) - 10, fmt(ult.v), { anchor: "end", size: 13, fill: cor(ult.v), peso: 700 }) + "</g>";
 
   box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo dia a dia">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".34"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient><clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
+    <defs>${degrade(id, [[0, "pos", 0.34], [zero, "pos", 0], [zero, "neg", 0], [1, "neg", 0.34]])}${degrade(id + "-linha", [[0, "pos", 1], [zero, "pos", 1], [zero, "neg", 1], [1, "neg", 1]])}<clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
     ${g}
     <g class="guia" style="display:none"><circle r="11" opacity=".18"/><circle r="5" stroke="var(--surface)" stroke-width="2"/></g>
     <line class="hl" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".25" style="display:none"/>
@@ -152,7 +156,8 @@ function desenharSaldo(sel, ser, H = 290) {
     marca.setAttribute("cy", y(p.v));
     marca.setAttribute("fill", cor(p.v));
     linha.style.display = marca.style.display = "";
-    tip.innerHTML = `${SEM_L[wd(p.d)]}, ${dLong(p.d)}${p.proj ? " (previsto)" : p.d === HOJE ? " (hoje)" : ""}<br><b>${fmt(p.v)}</b>`;
+    tip.innerHTML = `${SEM_L[wd(p.d)]}, ${dLong(p.d)}${p.proj ? " (previsto)" : p.d === HOJE ? " (hoje)" : ""}<br><b style="color:${cor(p.v)}">${fmt(p.v)}</b>`
+      + (p.e ? `<br>entra ${fmt(p.e)}` : "") + (p.s ? `<br>sai ${fmt(p.s)}` : "");
     tip.style.display = "block";
     const meia = tip.offsetWidth / 2; // não deixa sair do cartão
     tip.style.left = Math.max(meia, Math.min(r.width - meia, x(i) / escala)) + "px";

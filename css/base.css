@@ -4,6 +4,7 @@
   --hdr:#0a39cf; --hdr-ink:#ffffff; --hdr-muted:#cbdaff;
   --accent:#1d8fa3; --accent-ink:#ffffff; --accent-soft:rgba(29,143,163,.1);
   --in:#007a68; --in-soft:#d9f5ef; --in-fill:#12a594;
+  --saldo-pos:#1f6feb; --saldo-neg:#d92d20;
   --out:#cf3222; --out-soft:#ffe6e2; --out-fill:#ee5d4a;
   --warn:#8f5b00; --warn-soft:#fff0cf;
   --display:"Oxanium","Segoe UI",system-ui,sans-serif;

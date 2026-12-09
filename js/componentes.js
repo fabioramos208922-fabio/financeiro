@@ -112,7 +112,8 @@ function resumoComp(itens, mk) {
 }
 
 /* ---------- situação do caixa ---------- */
-const med = () => (cfg.projVendas === false ? null : mediaVendas(allItens(), HOJE));
+/* Média de vendas só entra na projeção se a pessoa ligar em Configurações; sem isso, só o que está lançado. */
+const med = () => (cfg.projMedia === true ? mediaVendas(allItens(), HOJE) : null);
 /* Lançamentos para lucro e resultado: imposto no mês da venda, com DAS estimado se faltar. */
 const paraResultado = itens => itensResultado(itens, cfg.imposto, HOJE, cfg.saldoData);
 /* Lançamentos + DAS estimado (só na projeção; não aparece em Lançamentos). Pode ser chamada duas vezes. */
@@ -152,7 +153,7 @@ function alertaHTML(itens, fim) {
       .map(l => `<b>${esc(l.desc || rotulo(l))}</b> ${fmt(l.valor)} (${dBR(l.data)})`).join(" · ");
     const dicas = ["Vender mais / fazer uma promoção", "Cobrar quem deve (fiado)", "Negociar prazo com fornecedor", "Adiar retirada do dono"];
     return alerta("bad", "!", `Não vai dar ${ate}.`,
-      `No dia ${dLong(a.primeiroNeg.d)} o caixa fica negativo e chega a ${forte(a.min.v, "neg")} em ${dLong(a.min.d)}. Para cobrir, precisa entrar mais ${forte(-a.min.v)} até lá.
+      `${a.primeiroNeg.d === HOJE ? "O caixa já fica negativo hoje" : `No dia ${dLong(a.primeiroNeg.d)} o caixa fica negativo`} e chega a ${forte(a.min.v, "neg")} em ${dLong(a.min.d)}. Para cobrir, precisa entrar mais ${forte(-a.min.v)} até lá.
       ${contas ? `<div class="small" style="margin-top:6px">Maiores contas até essa data: ${contas}</div>` : ""}
       <div class="acts">${dicas.map(d => `<span class="chip">${d}</span>`).join("")}</div>`);
   }
@@ -161,5 +162,5 @@ function alertaHTML(itens, fim) {
       `O menor saldo previsto é ${forte(a.min.v)} em ${dLong(a.min.d)}. No fim do período o caixa fica com ${forte(a.fim.v)}.`);
   }
   return alerta("ok", "✓", `Vai dar certo ${ate}.`,
-    `Pagando tudo o que está previsto${cfg.projVendas === false ? "" : " e vendendo na média"}, o caixa termina com ${forte(a.fim ? a.fim.v : 0, "pos")}. O menor saldo do período é ${fmt(a.min ? a.min.v : 0)}.`);
+    `Pagando tudo o que está previsto${cfg.projMedia === true ? " e vendendo na média" : " e recebendo o que está lançado"}, o caixa termina com ${forte(a.fim ? a.fim.v : 0, "pos")}. O menor saldo do período é ${fmt(a.min ? a.min.v : 0)}.`);
 }
