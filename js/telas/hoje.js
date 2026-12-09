@@ -24,7 +24,7 @@ function renderHoje() {
   $("#hero").innerHTML = `
     <div class="saldo"><span class="lb">Saldo hoje</span>
       <span class="big num ${neg(saldo)} ${fmt(saldo).length > 13 ? "longo" : ""}">${contar(saldo)}</span>
-      <span class="s">${SEM_L[wd(HOJE)]}, ${dLong(HOJE)} · caixa + banco</span>${PILULAS[estado]}</div>
+      <span class="s">${SEM_L[wd(HOJE)]}, ${dLong(HOJE)} · ${saldoAutomatico(cfg) && cfg.saldoData < HOJE ? "tudo desde " + dLong(cfg.saldoData) : "caixa + banco"}</span>${PILULAS[estado]}</div>
     <div class="linhas">
       <div class="linha-info"><span><span class="lb">Previsão para ${dLong(fimMes)}</span><span class="s">${dif ? (dif > 0 ? "▲ " : "▼ ") + fmt(Math.abs(dif)) + (dif > 0 ? " a mais" : " a menos") : "igual a hoje"}</span></span><span class="mid num ${neg(vFim)}">${contar(vFim)}</span></div>
       <div class="linha-info"><span><span class="lb">Menor saldo em 30 dias</span><span class="s">${min.d === HOJE ? "hoje" : SEM_L[wd(min.d)] + ", " + dLong(min.d)}</span></span><span class="mid num ${neg(min.v)}">${contar(min.v)}</span></div>

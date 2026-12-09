@@ -19,6 +19,7 @@ export function montarDados(linhas) {
   cfg = { saldoInicial: 0, saldoData: "1900-01-01", ...cfg };
   itens = itens.filter(l => l && typeof l.data === "string" && Number.isFinite(Number(l.valor)))
     .map(l => ({ ...l, valor: Number(l.valor) }));
+  cfg.saldoData = D.inicioDoSaldo(itens, cfg);
   return { cfg, itens };
 }
 

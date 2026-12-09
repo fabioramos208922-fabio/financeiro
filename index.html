@@ -206,7 +206,7 @@
       <div class="card"><div class="card-h"><h3>Metas</h3></div><div id="metasMes"></div></div>
       <div class="card"><div class="card-h"><h3>Limite de gasto por categoria</h3></div><div id="metasOrc"></div></div>
     </div>
-    <p class="small muted" style="margin:0">Ponto de equilíbrio = custos fixos já pagos no mês ÷ margem de contribuição. Não inclui a retirada do dono. Fôlego = saldo de hoje ÷ média de saídas por dia dos últimos 90 dias.</p>
+    <p class="small muted" style="margin:0">Fechamento do mês = o que já entrou − o que já saiu + o que está lançado a receber − o que está lançado a pagar. Ponto de equilíbrio = custos fixos já pagos no mês ÷ margem de contribuição. Não inclui a retirada do dono. Fôlego = saldo de hoje ÷ média de saídas por dia dos últimos 90 dias.</p>
   </section>
 
   <!-- RELATÓRIOS -->
@@ -263,7 +263,7 @@
         <div class="f"><label for="cfSaldo">Saldo inicial (R$)</label><input type="text" id="cfSaldo" inputmode="decimal"></div>
         <div class="f"><label for="cfData">Data do saldo inicial</label><input type="date" id="cfData"></div>
       </div>
-      <p class="small muted">Lançamentos antes dessa data não mexem no saldo (já estão dentro do saldo inicial), mas continuam aparecendo no resultado do mês.</p>
+      <p class="small muted">Lançamentos antes dessa data não mexem no saldo (já estão dentro do saldo inicial), mas continuam aparecendo no resultado do mês. Enquanto você não informar um saldo, ele começa em zero no seu lançamento mais antigo.</p>
       <label class="switch" for="cfMedia"><input type="checkbox" id="cfMedia"> <span>Somar também uma média de vendas na projeção (dinheiro, Pix e débito das últimas 4 semanas). Desligado, a projeção usa só o que você lançou.</span></label>
       <div style="margin-top:14px"><button class="btn pri" id="cfSalvar">Salvar</button></div>
     </div>
@@ -578,12 +578,12 @@
 <script src="js/dominio/constantes.js?v=92b1698b"></script>
 <script src="js/dominio/datas.js?v=0c784b01"></script>
 <script src="js/dominio/valores.js?v=55a5ddc0"></script>
-<script src="js/dominio/calculos.js?v=3d2ff733"></script>
+<script src="js/dominio/calculos.js?v=bc86fdea"></script>
 <script src="js/dominio/leitura-extrato.js?v=b39ef925"></script>
 <script src="js/dominio/classificacao.js?v=1f19aa3e"></script>
 <script src="js/dominio/demo.js?v=2e78ca71"></script>
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
-<script src="js/dominio/gestao.js?v=f79ba6aa"></script>
+<script src="js/dominio/gestao.js?v=13ee1bd1"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
 <script src="js/dominio/assinatura.js?v=8fa2c224"></script>
 <script src="js/util.js?v=2afab847"></script>
@@ -597,20 +597,20 @@
 <script src="js/assinatura.js?v=bf63a82c"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/vidro-site.js?v=db07f6f1"></script>
-<script src="js/telas/hoje.js?v=50206fd4"></script>
+<script src="js/telas/hoje.js?v=b3e8c5b9"></script>
 <script src="js/telas/painel.js?v=98aede6e"></script>
-<script src="js/telas/projecao.js?v=9f6b4ed4"></script>
+<script src="js/telas/projecao.js?v=e78713f5"></script>
 <script src="js/telas/personalizadas.js?v=2f97867c"></script>
 <script src="js/telas/lancamentos.js?v=b2d953b9"></script>
 <script src="js/telas/resultado.js?v=7aab943b"></script>
-<script src="js/telas/configuracoes.js?v=de5652e7"></script>
+<script src="js/telas/configuracoes.js?v=ba7981d0"></script>
 <script src="js/telas/extrato.js?v=25b47f9a"></script>
 <script src="js/telas/contatos.js?v=7ccf6679"></script>
 <script src="js/telas/integracoes.js?v=7e885482"></script>
 <script src="js/telas/cobranca.js?v=77c392d7"></script>
 <script src="js/telas/imposto.js?v=b2fd2f88"></script>
-<script src="js/telas/metas.js?v=bda3cfc1"></script>
+<script src="js/telas/metas.js?v=81488857"></script>
 <script src="js/telas/relatorios.js?v=06e7c553"></script>
-<script src="js/app.js?v=cafe2088"></script>
+<script src="js/app.js?v=5c366197"></script>
 </body>
 </html>

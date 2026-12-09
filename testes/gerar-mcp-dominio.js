@@ -4,7 +4,7 @@
 const fs = require("fs"), path = require("path");
 const ARQUIVOS = ["constantes", "datas", "valores", "calculos", "personalizadas", "gestao"];
 const EXPORTA = ["FORMAS", "CATS", "CUSTO_VAR", "addDays", "addMonths", "monthKey", "endOfMonth", "wd", "arred", "norm",
-  "signed", "soma", "saldoRealizado", "mediaVendas", "atrasadosReceber", "serie", "analisa", "resumoMes", "resumoItens",
+  "signed", "soma", "saldoRealizado", "inicioDoSaldo", "mediaVendas", "atrasadosReceber", "serie", "analisa", "resumoMes", "resumoItens",
   "aplicarPersonalizadas", "saldoContatos", "telefoneWhats", "impostoEstimado", "itensResultado"];
 
 function gerar() {

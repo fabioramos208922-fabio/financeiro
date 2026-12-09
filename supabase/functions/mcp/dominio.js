@@ -144,6 +144,14 @@ function signed(l) { return l.tipo === "entrada" ? l.valor : -l.valor; }
 
 function soma(itens) { return itens.reduce((total, l) => total + l.valor, 0); }
 
+/* Quem nunca informou o saldo inicial começa com R$ 0 na data do primeiro uso. Nesse caso o saldo
+   conta desde o lançamento mais antigo, para nada do que foi lançado ou importado ficar de fora. */
+const saldoAutomatico = cfg => !cfg.saldoDefinido && !(Number(cfg.saldoInicial) || 0);
+function inicioDoSaldo(itens, cfg) {
+  if (!saldoAutomatico(cfg)) return cfg.saldoData;
+  return itens.reduce((d, l) => (l.status === "realizado" && l.data < d ? l.data : d), cfg.saldoData);
+}
+
 /* Saldo realizado no fim do dia `ate`. */
 function saldoRealizado(itens, cfg, ate) {
   let s = Number(cfg.saldoInicial) || 0;
@@ -386,10 +394,16 @@ function andamentoMetas(itens, metas, hoje) {
       prevCat[k] = (prevCat[k] || 0) + l.valor;
     }
   }
+  // o que ainda falta até o fim do mês, com a mesma regra da projeção: conta vencida ainda será paga,
+  // recebimento vencido fica de fora
+  const falta = itens.filter(l => l.status === "previsto" && monthKey(l.data) <= mk);
+  const aReceber = arred(soma(falta.filter(l => l.tipo === "entrada" && l.data >= hoje)));
+  const aPagar = arred(soma(falta.filter(l => l.tipo === "saida")));
   const m = metas || {}, orc = m.orcamento || {};
   const fat = Number(m.faturamento) || 0;
   return {
-    r,
+    r, aReceber, aPagar,
+    fecha: arred(r.resultado + aReceber - aPagar), // pode ser negativo
     ritmo: r.entradas / dia * dias,
     faltaPorDia: Math.max(0, fat - r.entradas) / (dias - dia + 1),
     orcamento: Object.keys(CATS).filter(k => orc[k] > 0).map(k => {
@@ -462,6 +476,7 @@ function lerBackup(texto) {
     nome: String(b.cfg.nome || "Meu negócio"),
     saldoInicial: numero(b.cfg.saldoInicial),
     saldoData: b.cfg.saldoData,
+    ...(b.cfg.saldoDefinido === true ? { saldoDefinido: true } : {}),
     projMedia: b.cfg.projMedia === true,
     regras: lista(b.cfg.regras)
       .filter(r => typeof r.k === "string" && (r.tipo === "entrada" ? daLista(formas, r.v) : r.tipo === "saida" && daLista(cats, r.v)))
@@ -593,6 +608,6 @@ function limiteMei(itens, conf, hoje) {
   return { fat, limite, pct: fat / limite };
 }
 
-return { FORMAS, CATS, CUSTO_VAR, addDays, addMonths, monthKey, endOfMonth, wd, arred, norm, signed, soma, saldoRealizado, mediaVendas, atrasadosReceber, serie, analisa, resumoMes, resumoItens, aplicarPersonalizadas, saldoContatos, telefoneWhats, impostoEstimado, itensResultado };
+return { FORMAS, CATS, CUSTO_VAR, addDays, addMonths, monthKey, endOfMonth, wd, arred, norm, signed, soma, saldoRealizado, inicioDoSaldo, mediaVendas, atrasadosReceber, serie, analisa, resumoMes, resumoItens, aplicarPersonalizadas, saldoContatos, telefoneWhats, impostoEstimado, itensResultado };
 })();
-export const { FORMAS, CATS, CUSTO_VAR, addDays, addMonths, monthKey, endOfMonth, wd, arred, norm, signed, soma, saldoRealizado, mediaVendas, atrasadosReceber, serie, analisa, resumoMes, resumoItens, aplicarPersonalizadas, saldoContatos, telefoneWhats, impostoEstimado, itensResultado } = D;
+export const { FORMAS, CATS, CUSTO_VAR, addDays, addMonths, monthKey, endOfMonth, wd, arred, norm, signed, soma, saldoRealizado, inicioDoSaldo, mediaVendas, atrasadosReceber, serie, analisa, resumoMes, resumoItens, aplicarPersonalizadas, saldoContatos, telefoneWhats, impostoEstimado, itensResultado } = D;

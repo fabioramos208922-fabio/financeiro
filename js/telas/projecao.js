@@ -27,9 +27,10 @@ function contaProjecao(itens, fim, vendas) {
   const totEntra = soma(entra), totSai = soma(sai), media = vendas ? arred(final - saldo - totEntra + totSai) : 0;
   const qtd = (lista, nome) => (lista.length ? `${lista.length} ${lista.length > 1 ? "lançamentos" : "lançamento"} ${nome}` : `nada lançado ${nome}`);
   const bloco = (titulo, valor, nota, cls = "") => `<div class="pj-bloco ${cls}"><span class="lb">${titulo}</span><b class="num">${contar(valor)}</b><span class="s">${nota}</span></div>`;
+  const desdeZero = saldoAutomatico(cfg) && cfg.saldoData < HOJE;
   const sinal = s => `<span class="pj-sinal" aria-hidden="true">${s}</span>`;
   const lado = v => (v < 0 ? "pj-neg" : "pj-pos");
-  $("#projConta").innerHTML = bloco("Saldo hoje", saldo, "o que já entrou e saiu", lado(saldo))
+  $("#projConta").innerHTML = bloco("Saldo hoje", saldo, desdeZero ? `entrou − saiu desde ${dLong(cfg.saldoData)}` : "o que já entrou e saiu", lado(saldo))
     + sinal("+") + bloco("Vai entrar", totEntra + media, qtd(entra, "a receber") + (media ? ` + ${fmt(media)} de vendas médias` : ""))
     + sinal("−") + bloco("Vai sair", totSai, qtd(sai, "a pagar"))
     + sinal("=") + bloco("Saldo em " + dLong(fim), final, final < 0 ? "vai faltar" : a.primeiroNeg ? "sobra no fim, mas falta antes" : "vai sobrar", "pj-final " + lado(final));
@@ -39,6 +40,7 @@ function contaProjecao(itens, fim, vendas) {
     ? 'Nada lançado para os próximos dias, então a linha fica no saldo de hoje. Lance o que vai receber e pagar em "+ Lançar", escolhendo "Vai acontecer".'
     : (vendas ? "Lançamentos + média de vendas das últimas 4 semanas (ligada em Configurações)." : "Só com os valores que você lançou.")
       + (imposto ? " Inclui o DAS calculado pela sua alíquota." : "");
+  if (desdeZero) $("#projNota").textContent += " O saldo começou do zero: se você já tinha dinheiro no caixa ou no banco, informe em Configurações.";
 }
 
 $("#segHoriz").addEventListener("click", e => {

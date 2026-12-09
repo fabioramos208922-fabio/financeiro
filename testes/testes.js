@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,movimentosFuturos,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,inicioDoSaldo,movimentosFuturos,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -116,6 +116,13 @@ test("metas, equilíbrio e fôlego", () => {
     { tipo: "saida", status: "previsto", data: "2026-02-20", valor: 100, cat: "fornecedor" }];
   const a = d.andamentoMetas(it, { faturamento: 2000, orcamento: { fornecedor: 550, fixa: 100 } }, "2026-02-14");
   eq(a.ritmo, 2000);
+  eq([a.r.resultado, a.aReceber, a.aPagar, a.fecha], [300, 0, 100, 200]);
+  const neg = d.andamentoMetas([
+    { tipo: "entrada", status: "realizado", data: "2026-12-05", valor: 225.49 }, { tipo: "saida", status: "realizado", data: "2026-12-06", valor: 940.2 },
+    { tipo: "entrada", status: "previsto", data: "2026-12-01", valor: 999 },   // vencido: pode não entrar
+    { tipo: "entrada", status: "previsto", data: "2026-12-20", valor: 100 }, { tipo: "saida", status: "previsto", data: "2026-11-30", valor: 50 },
+    { tipo: "saida", status: "previsto", data: "2027-01-02", valor: 999 }], {}, "2026-12-09");
+  eq([neg.r.resultado, neg.fecha], [-714.71, -664.71]);
   eq(a.faltaPorDia, 1000 / 15);
   eq(a.orcamento.map(o => [o.k, o.estado]), [["fixa", "bad"], ["fornecedor", "warn"]]);
   eq(d.pontoEquilibrio(a.r), 400);
@@ -244,6 +251,20 @@ test("projeção só com lançamentos: saldo hoje + a receber − a pagar", () =
     // começar o gráfico antes de hoje não muda a previsão
     eq(d.serie(itens, cfg, hoje, "2026-12-03", fim, null).slice(6), s);
   }
+});
+
+test("saldo nunca informado conta desde o lançamento mais antigo", () => {
+  const hoje = "2026-12-09", itens = [
+    { tipo: "entrada", status: "realizado", valor: 225.49, data: "2026-12-06" },
+    { tipo: "saida", status: "realizado", valor: 940.2, data: "2026-12-03" },
+    { tipo: "saida", status: "previsto", valor: 10, data: "2026-11-01" },   // previsto não puxa a data
+  ];
+  const auto = { saldoInicial: 0, saldoData: hoje };
+  eq(d.inicioDoSaldo(itens, auto), "2026-12-03");
+  eq(d.saldoRealizado(itens, { ...auto, saldoData: d.inicioDoSaldo(itens, auto) }, hoje), -714.71);
+  eq(d.inicioDoSaldo(itens, { ...auto, saldoDefinido: true }), hoje);   // zero informado pela pessoa vale
+  eq(d.inicioDoSaldo(itens, { ...auto, saldoInicial: 500 }), hoje);
+  eq(d.inicioDoSaldo([], auto), hoje);
 });
 
 test("média de vendas: semanas reais e sem recebimento de fiado", () => {

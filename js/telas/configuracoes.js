@@ -24,8 +24,11 @@ $("#cfSalvar").onclick = () => {
   const saldo = parseBR($("#cfSaldo").value);
   if (isNaN(saldo)) { toast("Saldo inválido"); return; }
   cfg.nome = $("#cfNome").value.trim() || cfg.nome;
+  const data = $("#cfData").value || cfg.saldoData;
+  // a pessoa escolheu o saldo ou a data: daí em diante vale o que ela informou
+  if (arred(saldo) !== cfg.saldoInicial || data !== cfg.saldoData) cfg.saldoDefinido = true;
   cfg.saldoInicial = arred(saldo);
-  cfg.saldoData = $("#cfData").value || cfg.saldoData;
+  cfg.saldoData = data;
   cfg.projMedia = $("#cfMedia").checked;
   persist("cfg");
   render();
@@ -92,7 +95,7 @@ $("#fmStart").addEventListener("submit", e => {
   const saldo = parseBR($("#obSaldo").value || "0");
   if (isNaN(saldo)) { toast("Saldo inválido. Exemplo: 2.500,00"); return; }
   fecharModal("#mdStart");
-  real.cfg = { nome: $("#obNome").value.trim() || "Meu negócio", saldoInicial: arred(saldo), saldoData: HOJE, regras: [] };
+  real.cfg = { nome: $("#obNome").value.trim() || "Meu negócio", saldoInicial: arred(saldo), saldoData: HOJE, regras: [], ...($("#obSaldo").value.trim() ? { saldoDefinido: true } : {}) };
   sairDemo();
   persist("cfg");
   showTab("hoje");

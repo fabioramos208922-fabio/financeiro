@@ -3,6 +3,14 @@ function signed(l) { return l.tipo === "entrada" ? l.valor : -l.valor; }
 
 function soma(itens) { return itens.reduce((total, l) => total + l.valor, 0); }
 
+/* Quem nunca informou o saldo inicial começa com R$ 0 na data do primeiro uso. Nesse caso o saldo
+   conta desde o lançamento mais antigo, para nada do que foi lançado ou importado ficar de fora. */
+const saldoAutomatico = cfg => !cfg.saldoDefinido && !(Number(cfg.saldoInicial) || 0);
+function inicioDoSaldo(itens, cfg) {
+  if (!saldoAutomatico(cfg)) return cfg.saldoData;
+  return itens.reduce((d, l) => (l.status === "realizado" && l.data < d ? l.data : d), cfg.saldoData);
+}
+
 /* Saldo realizado no fim do dia `ate`. */
 function saldoRealizado(itens, cfg, ate) {
   let s = Number(cfg.saldoInicial) || 0;

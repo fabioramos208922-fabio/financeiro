@@ -10,6 +10,7 @@ function desenharTela(tela) {
 function render() {
   $("#bizName").textContent = (cfg && cfg.nome) || "";
   if (!cfg) return;
+  cfg.saldoData = inicioDoSaldo(allItens(), cfg);
   aplicarPersonalizadas(cfg.personalizadas);
   montarFiltroCat();
   desenharTela(renderHoje);

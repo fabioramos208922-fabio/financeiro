@@ -96,10 +96,16 @@ function andamentoMetas(itens, metas, hoje) {
       prevCat[k] = (prevCat[k] || 0) + l.valor;
     }
   }
+  // o que ainda falta até o fim do mês, com a mesma regra da projeção: conta vencida ainda será paga,
+  // recebimento vencido fica de fora
+  const falta = itens.filter(l => l.status === "previsto" && monthKey(l.data) <= mk);
+  const aReceber = arred(soma(falta.filter(l => l.tipo === "entrada" && l.data >= hoje)));
+  const aPagar = arred(soma(falta.filter(l => l.tipo === "saida")));
   const m = metas || {}, orc = m.orcamento || {};
   const fat = Number(m.faturamento) || 0;
   return {
-    r,
+    r, aReceber, aPagar,
+    fecha: arred(r.resultado + aReceber - aPagar), // pode ser negativo
     ritmo: r.entradas / dia * dias,
     faltaPorDia: Math.max(0, fat - r.entradas) / (dias - dia + 1),
     orcamento: Object.keys(CATS).filter(k => orc[k] > 0).map(k => {
@@ -172,6 +178,7 @@ function lerBackup(texto) {
     nome: String(b.cfg.nome || "Meu negócio"),
     saldoInicial: numero(b.cfg.saldoInicial),
     saldoData: b.cfg.saldoData,
+    ...(b.cfg.saldoDefinido === true ? { saldoDefinido: true } : {}),
     projMedia: b.cfg.projMedia === true,
     regras: lista(b.cfg.regras)
       .filter(r => typeof r.k === "string" && (r.tipo === "entrada" ? daLista(formas, r.v) : r.tipo === "saida" && daLista(cats, r.v)))
