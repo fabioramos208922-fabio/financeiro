@@ -26,3 +26,15 @@ td .combo{width:230px;padding:7px 11px;min-height:38px;font-size:.88rem}
   table{font-size:.72rem}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* painel admin: gerenciar conta, aviso e histórico */
+.adm-acao{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+.adm-acao>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.adm-acao .btn{flex:none}
+.adm-data{display:flex;gap:8px;align-items:center}
+.adm-senha{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--accent);border-radius:14px;background:var(--accent-soft)}
+.adm-senha input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:1.05rem}
+.adm-lista{max-height:300px;overflow:auto}
+.adm-hist{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.9rem;overflow-wrap:anywhere}
+#fmSenha[hidden],#admMais[hidden],.adm-senha[hidden]{display:none}
+@media (max-width:520px){.adm-acao{flex-wrap:wrap}.adm-hist{grid-template-columns:minmax(0,1fr);gap:2px}}

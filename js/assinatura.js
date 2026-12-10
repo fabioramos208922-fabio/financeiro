@@ -221,7 +221,7 @@ document.addEventListener("click", e => {
   if (somenteLeitura && e.target.closest("#btnNovo,[data-baixa],[data-edit],[data-delrule],#btnMetas")) bloquearLeitura(e);
 }, true);
 document.addEventListener("submit", e => {
-  if (somenteLeitura && e.target.id !== "fmLogin" && e.target.id !== "fmLiberar") bloquearLeitura(e);
+  if (somenteLeitura && !["fmLogin", "fmLiberar", "fmSenha"].includes(e.target.id)) bloquearLeitura(e);
 }, true);
 
 /* ---------- painel admin ---------- */
@@ -235,6 +235,7 @@ async function carregarAdmin() {
   } else ({ data, error } = await sb.rpc("painel_admin"));
   if (error) { $("#admStatus").textContent = "Não consegui carregar: " + error.message; return; }
   adminLinhas = data || [];
+  await carregarExtrasAdmin();
   $("#admStatus").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   renderAdmin();
 }
@@ -257,29 +258,31 @@ function renderAdmin() {
     tile("Em teste grátis", String(r.teste), r.semPlano ? `${r.semPlano} sem cartão ainda` : "com cartão cadastrado") +
     tile("Receita por mês", fmt(r.receita), `vencidas: ${r.vencidas} · usaram na semana: ${r.usaram7}`);
   const busca = norm($("#admBusca").value || "");
-  const linhas = adminLinhas.filter(l => !busca || norm(`${l.empresa || ""} ${l.email || ""}`).includes(busca));
+  const linhas = adminLinhas.filter(l => passaFiltroAdmin(l) && (!busca || norm(`${l.empresa || ""} ${l.email || ""}`).includes(busca)));
   $("#admCorpo").innerHTML = linhas.map(l => `<tr>
       <td><b>${esc(l.empresa || "Sem nome")}</b><div class="small muted">${esc(l.email || "")}</div></td>
-      <td>${chipSituacao(l)}</td>
+      <td>${chipSituacao(l)}${chipsExtras(l)}</td>
       <td>${esc(NOME_PLANO[l.plano] || l.plano)}</td>
       <td>${dataCurta(l.criado)}</td>
       <td>${dataCurta(situacaoAssinatura(l).ate)}</td>
       <td>${l.ultimo_uso ? dataCurta(l.ultimo_uso) : "nunca"}</td>
       <td class="r num">${l.lancamentos || 0}</td>
-      <td class="r"><button class="btn sm" data-liberar="${esc(l.user_id)}">Liberar dias</button></td>
-    </tr>`).join("") || `<tr><td colspan="8">${vazio(busca ? "Nenhuma empresa com esse nome." : "Nenhuma empresa cadastrada ainda.")}</td></tr>`;
+      <td class="r">${extraDe(l) ? `<button class="btn sm" data-gerenciar="${esc(l.user_id)}">Gerenciar</button>` : `<button class="btn sm" data-liberar="${esc(l.user_id)}">Liberar dias</button>`}</td>
+    </tr>`).join("") || `<tr><td colspan="8">${vazio(busca || adminFiltro ? "Nenhuma empresa encontrada." : "Nenhuma empresa cadastrada ainda.")}</td></tr>`;
 }
 
 let liberarPara = null;
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-liberar]");
-  if (!b || !adminLinhas) return;
-  const l = adminLinhas.find(x => x.user_id === b.dataset.liberar);
+  if (b) abrirLiberar(b.dataset.liberar);
+});
+function abrirLiberar(id) {
+  const l = (adminLinhas || []).find(x => x.user_id === id);
   if (!l) return;
   liberarPara = l.user_id;
   $("#lbTexto").textContent = `${l.empresa || "Sem nome"} (${l.email || ""}) ganha dias de acesso sem pagar. Se já estiver em dia, os dias somam no fim.`;
   abrirModal("#mdLiberar", "#lbDias");
-});
+}
 $("#lbCancelar").onclick = () => fecharModal("#mdLiberar");
 $("#fmLiberar").addEventListener("submit", async e => {
   e.preventDefault();
@@ -287,7 +290,7 @@ $("#fmLiberar").addEventListener("submit", async e => {
   if (!(dias >= 1 && dias <= 3660)) { toast("Escolha de 1 a 3660 dias."); return; }
   let error;
   if (servidorLigado) await api("POST", `/api/admin/empresas/${liberarPara}/liberar`, { dias }).catch(e => { error = e; });
-  else ({ error } = await sb.rpc("admin_liberar", { alvo: liberarPara, dias }));
+  else ({ error } = await sb.rpc(adminExtras ? "admin_liberar_dias" : "admin_liberar", { alvo: liberarPara, dias }));
   if (error) { toast("Não deu certo: " + error.message); return; }
   fecharModal("#mdLiberar");
   toast(`Liberados ${dias} dias.`);

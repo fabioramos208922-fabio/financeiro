@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="css/layout.css?v=ac09f83c">
 <link rel="stylesheet" href="css/componentes.css?v=22cc449b">
 <link rel="stylesheet" href="css/futurista.css?v=3c81b522">
-<link rel="stylesheet" href="css/completo.css?v=37d28028">
+<link rel="stylesheet" href="css/completo.css?v=7c1e9300">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
 <link rel="stylesheet" href="css/conta.css?v=ebc067a6">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
@@ -57,6 +57,10 @@
 
 <div class="demo leitura" id="leituraBar" hidden>
   <div class="demo-in"><span id="leituraTxt"><b>Seu acesso venceu.</b> Seus dados continuam guardados e você pode ver tudo. Para lançar de novo, assine.</span><span class="sp"></span><button class="btn sm pri" id="leituraAssinar">Ver planos</button></div>
+</div>
+
+<div class="demo aviso-geral" id="avisoBar" role="status" hidden>
+  <div class="demo-in"><span><b>Aviso:</b> <span id="avisoTxt"></span></span><span class="sp"></span><button class="btn sm" id="avisoOk">Entendi</button></div>
 </div>
 
 <main>
@@ -251,6 +255,11 @@
       <div class="card-h"><h2>Sua conta</h2></div>
       <div class="row"><span>Você entrou como <b id="cfContaEmail"></b></span><span class="sp"></span><button class="btn" id="cfSair">Sair</button></div>
       <p class="small muted" style="margin:12px 0 0">Seus dados ficam guardados na sua conta e só você vê. Para outra pessoa usar, ela cria a própria conta.</p>
+      <form id="fmSenha" class="row" style="margin-top:14px;align-items:flex-end" hidden>
+        <div class="f"><label for="cfSenhaNova">Senha nova</label><input type="password" id="cfSenhaNova" minlength="8" autocomplete="new-password"></div>
+        <div class="f"><label for="cfSenhaRep">Repita a senha</label><input type="password" id="cfSenhaRep" minlength="8" autocomplete="new-password"></div>
+        <button class="btn">Trocar senha</button>
+      </form>
     </div>
     <div class="card" id="cfAssin" hidden>
       <div class="card-h"><h2>Assinatura</h2></div>
@@ -335,11 +344,23 @@
     <div class="card-h"><h2>Painel admin</h2><span class="small muted" id="admStatus"></span><span class="sp"></span><button class="btn" id="admPlanos">Ver planos</button><button class="btn" id="admAtualizar">Atualizar</button></div>
     <div class="tiles" id="admTiles"></div>
     <div class="card">
-      <div class="card-h"><h2>Empresas</h2><span class="sp"></span><input type="text" id="admBusca" placeholder="Buscar empresa ou e-mail" aria-label="Buscar empresa ou e-mail"></div>
+      <div class="card-h"><h2>Empresas</h2><span class="sp"></span>
+        <span id="admFiltros" hidden><select id="admFiltro" aria-label="Filtrar empresas"><option value="">Todas</option><option value="email">E-mail pendente</option><option value="cartao">Sem cartão</option><option value="vencidas">Vencidas</option><option value="bloqueadas">Bloqueadas</option></select></span>
+        <input type="text" id="admBusca" placeholder="Buscar empresa ou e-mail" aria-label="Buscar empresa ou e-mail"></div>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Vence</th><th>Último uso</th><th class="r">Lançamentos</th><th></th></tr></thead>
         <tbody id="admCorpo"></tbody>
       </table></div>
+    </div>
+    <div class="grid2 eq" id="admMais" hidden>
+      <div class="card"><div class="card-h"><h3>Aviso para todas as empresas</h3></div>
+        <p class="small muted" style="margin-top:0">Aparece no topo do site para quem entrar. Use para avisar manutenção, novidade ou feriado.</p>
+        <form id="fmAviso">
+          <div class="f"><label for="avTexto">Aviso</label><input type="text" id="avTexto" maxlength="300" placeholder="Ex.: Sábado o sistema fica fora do ar das 8h às 9h" autocomplete="off"></div>
+          <div class="row" style="margin-top:12px;align-items:flex-end"><div class="f"><label for="avAte">Mostrar até</label><input type="date" id="avAte"></div><span class="sp"></span><button class="btn pri">Publicar</button></div>
+        </form>
+        <div class="row" style="margin-top:14px"><span class="small muted" id="avAtual"></span><span class="sp"></span><button type="button" class="btn sm" id="avTirar" hidden>Tirar do ar</button></div></div>
+      <div class="card"><div class="card-h"><h3>Histórico do painel</h3><span class="sp"></span><span class="small muted">últimas 50 ações</span></div><div class="adm-lista" id="admHist"></div></div>
     </div>
   </section>
 </main>
@@ -500,6 +521,21 @@
   </form>
 </div>
 
+<!-- MODAL GERENCIAR CONTA (ADMIN) -->
+<div class="modal-bg" id="mdConta" role="dialog" aria-modal="true" aria-labelledby="ctaTitulo">
+  <div class="modal">
+    <h2 id="ctaTitulo"></h2>
+    <p class="muted" id="ctaInfo" style="margin:0"></p>
+    <div class="adm-senha" id="ctaSenha" hidden>
+      <b>Senha provisória</b>
+      <div class="row"><input type="text" id="ctaSenhaTxt" readonly aria-label="Senha provisória"><button type="button" class="btn sm pri" id="ctaCopiar">Copiar</button></div>
+      <span class="small muted">Copie agora: ela não aparece de novo. Peça para a pessoa trocar em Configurações depois de entrar.</span>
+    </div>
+    <div id="ctaAcoes"></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="ctaFechar">Fechar</button></div>
+  </div>
+</div>
+
 <!-- MODAL CONFIRMAR -->
 <div class="modal-bg" id="mdConf" role="dialog" aria-modal="true" aria-labelledby="cfTitulo">
   <div class="modal">
@@ -593,8 +629,9 @@
 <script src="js/animacao.js?v=f77a4f3a"></script>
 <script src="js/componentes.js?v=a31cb2c5"></script>
 <script src="js/graficos.js?v=31eb338e"></script>
-<script src="js/conta.js?v=36b5f03b"></script>
-<script src="js/assinatura.js?v=bf63a82c"></script>
+<script src="js/conta.js?v=a4228110"></script>
+<script src="js/assinatura.js?v=e0942624"></script>
+<script src="js/telas/admin.js?v=cbdbc55a"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/vidro-site.js?v=db07f6f1"></script>
 <script src="js/telas/hoje.js?v=b3e8c5b9"></script>
