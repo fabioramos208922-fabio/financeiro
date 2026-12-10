@@ -30,7 +30,7 @@ function renderImposto() {
     return;
   }
   const itens = allItens(), mk = monthKey(HOJE), mesAnt = monthKey(addMonths(mk + "-01", -1));
-  const estimados = impostoEstimado(itens, o, HOJE, med());
+  const estimados = impostoEstimado(itens, o, HOJE, null);
   const linha = (ref, titulo) => {
     const e = estimados.find(x => x.mesRef === ref);
     const mesVenc = monthKey(addMonths(ref + "-01", 1));

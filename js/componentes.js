@@ -112,15 +112,16 @@ function resumoComp(itens, mk) {
 }
 
 /* ---------- situação do caixa ---------- */
-/* Média de vendas só entra na projeção se a pessoa ligar em Configurações; sem isso, só o que está lançado. */
-const med = () => (cfg.projMedia === true ? mediaVendas(allItens(), HOJE) : null);
+/* Ritmo das entradas e saídas, que estima os próximos dias. Desligado em Configurações: só o que está lançado. */
+const ritmo = () => (cfg.projRitmo === false ? null : ritmoCaixa(allItens(), HOJE));
+const periodoRitmo = r => `${dLong(r.de)} a ${dLong(r.ate)}`;
 /* Lançamentos para lucro e resultado: imposto no mês da venda, com DAS estimado se faltar. */
 const paraResultado = itens => itensResultado(itens, cfg.imposto, HOJE, cfg.saldoData);
 /* Lançamentos + DAS estimado (só na projeção; não aparece em Lançamentos). Pode ser chamada duas vezes. */
-const comImposto = itens => (itens.some(l => l.auto) ? itens : itens.concat(impostoEstimado(itens, cfg.imposto, HOJE, med())));
+const comImposto = itens => (itens.some(l => l.auto) ? itens : itens.concat(impostoEstimado(itens, cfg.imposto, HOJE, null)));
 
-function situacao(itens, fim) {
-  const ser = serie(comImposto(itens), cfg, HOJE, HOJE, fim, med()), a = analisa(ser);
+function situacao(itens, fim, r = ritmo()) {
+  const ser = serie(comImposto(itens), cfg, HOJE, HOJE, fim, r), a = analisa(ser);
   const apertado = a.min && a.fim && a.min.v < Math.max(a.fim.v * 0.15, 500) && a.min.d !== HOJE;
   return { ser, a, estado: a.primeiroNeg ? "bad" : apertado ? "warn" : "ok" };
 }
@@ -133,7 +134,7 @@ function alerta(tipo, icone, titulo, html) {
 function atrasadosHTML(itens, fim) {
   const atr = atrasadosReceber(itens, HOJE);
   if (!atr.length) return "";
-  const total = soma(atr), semEles = analisa(serie(comImposto(itens), cfg, HOJE, HOJE, fim, med())).fim.v;
+  const total = soma(atr), semEles = analisa(serie(comImposto(itens), cfg, HOJE, HOJE, fim, ritmo())).fim.v;
   return alerta("info", "$", `${fmt(total)} atrasados ficaram fora da conta.`,
     `${atr.length > 1 ? `São ${atr.length} valores a receber que já venceram e não foram pagos. Como podem não entrar, a projeção não conta com eles.`
       : "É um valor a receber que já venceu e não foi pago. Como pode não entrar, a projeção não conta com ele."}
@@ -142,7 +143,8 @@ function atrasadosHTML(itens, fim) {
 }
 
 function alertaHTML(itens, fim) {
-  const { a, estado } = situacao(itens, fim);
+  const r = ritmo(), { a, estado } = situacao(itens, fim, r);
+  const soRitmo = estado === "bad" && r && situacao(itens, fim, null).estado !== "bad";
   itens = comImposto(itens);
   const ate = fim === endOfMonth(HOJE) ? "até o fim do mês" : "até " + dLong(fim);
   const forte = (v, cls = "") => `<b class="num ${cls}">${fmt(v)}</b>`;
@@ -152,8 +154,8 @@ function alertaHTML(itens, fim) {
       .sort((x, y) => y.valor - x.valor).slice(0, 3)
       .map(l => `<b>${esc(l.desc || rotulo(l))}</b> ${fmt(l.valor)} (${dBR(l.data)})`).join(" · ");
     const dicas = ["Vender mais / fazer uma promoção", "Cobrar quem deve (fiado)", "Negociar prazo com fornecedor", "Adiar retirada do dono"];
-    return alerta("bad", "!", `Não vai dar ${ate}.`,
-      `${a.primeiroNeg.d === HOJE ? "O caixa já fica negativo hoje" : `No dia ${dLong(a.primeiroNeg.d)} o caixa fica negativo`} e chega a ${forte(a.min.v, "neg")} em ${dLong(a.min.d)}. Para cobrir, precisa entrar mais ${forte(-a.min.v)} até lá.
+    return alerta("bad", "!", soRitmo ? `Nesse ritmo, vai faltar dinheiro ${ate}.` : `Não vai dar ${ate}.`,
+      `${a.primeiroNeg.d === HOJE ? "O caixa já fica negativo hoje" : `No dia ${dLong(a.primeiroNeg.d)} o caixa fica negativo`} e chega a ${forte(a.min.v, "neg")} em ${dLong(a.min.d)}. Para cobrir, precisa entrar mais ${forte(-a.min.v)} até lá${soRitmo ? " ou sair menos" : ""}.
       ${contas ? `<div class="small" style="margin-top:6px">Maiores contas até essa data: ${contas}</div>` : ""}
       <div class="acts">${dicas.map(d => `<span class="chip">${d}</span>`).join("")}</div>`);
   }
@@ -162,5 +164,5 @@ function alertaHTML(itens, fim) {
       `O menor saldo previsto é ${forte(a.min.v)} em ${dLong(a.min.d)}. No fim do período o caixa fica com ${forte(a.fim.v)}.`);
   }
   return alerta("ok", "✓", `Vai dar certo ${ate}.`,
-    `Pagando tudo o que está previsto${cfg.projMedia === true ? " e vendendo na média" : " e recebendo o que está lançado"}, o caixa termina com ${forte(a.fim ? a.fim.v : 0, "pos")}. O menor saldo do período é ${fmt(a.min ? a.min.v : 0)}.`);
+    `Pagando tudo o que está previsto${r ? " e mantendo o ritmo de entradas e saídas" : " e recebendo o que está lançado"}, o caixa termina com ${forte(a.fim ? a.fim.v : 0, "pos")}. O menor saldo do período é ${fmt(a.min ? a.min.v : 0)}.`);
 }

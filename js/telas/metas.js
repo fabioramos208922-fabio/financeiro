@@ -9,11 +9,14 @@ function barraMeta(nome, valor, limite, nota, estado) {
 }
 
 function renderMetas() {
-  const itens = allItens(), metas = cfg.metas || {}, a = andamentoMetas(paraResultado(itens), metas, HOJE);
+  const itens = allItens(), metas = cfg.metas || {}, rit = ritmo();
+  // o que o ritmo ainda deve somar ou tirar até o fim do mês, igual ao gráfico do saldo
+  const est = arred(serie(comImposto(itens), cfg, HOJE, HOJE, endOfMonth(HOJE), rit).reduce((t, p) => t + p.re - p.rs, 0));
+  const a = andamentoMetas(paraResultado(itens), metas, HOJE, est);
   const saldo = saldoRealizado(itens, cfg, HOJE), folego = diasDeFolego(itens, saldo, HOJE), pe = pontoEquilibrio(a.r);
   $("#tilesMetas").innerHTML =
     tile(a.fecha < 0 ? "O mês deve fechar negativo em" : "O mês deve fechar em", contar(a.fecha),
-      `entrou ${fmt(a.r.entradas)} − saiu ${fmt(a.r.saidas)}${a.aReceber ? ` + ${fmt(a.aReceber)} a receber` : ""}${a.aPagar ? ` − ${fmt(a.aPagar)} a pagar` : ""}`, classeValor(a.fecha >= 0)) +
+      `entrou ${fmt(a.r.entradas)} − saiu ${fmt(a.r.saidas)}${a.aReceber ? ` + ${fmt(a.aReceber)} a receber` : ""}${a.aPagar ? ` − ${fmt(a.aPagar)} a pagar` : ""}${est ? ` ${est < 0 ? "−" : "+"} ${fmt(Math.abs(est))} no ritmo atual até o dia ${diasNoMes(monthKey(HOJE))}` : ""}`, classeValor(a.fecha >= 0)) +
     tile("Ponto de equilíbrio", pe === null ? "—" : contar(pe), pe === null ? "precisa de vendas com margem positiva" : a.r.entradas >= pe ? "já passou: cobriu os custos fixos pagos" : `faltam ${fmt(pe - a.r.entradas)} para cobrir os custos fixos pagos`) +
     tile("Fôlego do caixa", folego === null ? "—" : `${folego} ${folego === 1 ? "dia" : "dias"}`, saldo < 0 ? `o caixa já está negativo em ${fmt(-saldo)}` : "se parasse de entrar dinheiro hoje", folego !== null && folego < 15 ? "neg" : "");
 

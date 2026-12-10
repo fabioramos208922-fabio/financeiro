@@ -74,7 +74,7 @@ function desenharSaldo(sel, ser, H = 290) {
   if (h >= 0) {
     g += `<line x1="${x(h)}" x2="${x(h)}" y1="${T - 6}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="2 3"/>`
       + textoSVG(x(h), T - 9, "hoje", { anchor: h > n - 2 ? "end" : "middle", fill: "var(--accent)", peso: 700 });
-    if (!estreito && n - 1 - h > n * 0.2) g += textoSVG(x(h) + 26, T - 9, "previsto →", { anchor: "start" });
+    if (!estreito && n - 1 - h > n * 0.2) g += textoSVG(x(h) + 26, T - 9, "estimativa →", { anchor: "start" });
   }
 
   const inc = inclinacoes(idx), mDe = new Map(idx.map((p, k) => [p.i, inc[k]]));
@@ -90,7 +90,7 @@ function desenharSaldo(sel, ser, H = 290) {
     <path d="${linha}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
   // um ponto em cada dia em que o dinheiro se mexeu; onde nada muda, a linha fica parada
   const raio = estreito || n > 45 ? 2.4 : 3.4;
-  g += idx.filter((p, k) => k && k < idx.length - 1 && p.v !== idx[k - 1].v)
+  g += idx.filter((p, k) => k && k < idx.length - 1 && p.v !== idx[k - 1].v && (!p.proj || p.e || p.s))
     .map(p => `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${raio}" fill="#fff" stroke="${cor(p.v)}" stroke-width="1.6"/>`).join("");
   g += '</g><g class="marcos">';
   const agora = idx.find(p => p.d === HOJE);
@@ -162,7 +162,8 @@ function desenharSaldo(sel, ser, H = 290) {
     marca.setAttribute("fill", cor(p.v));
     regua.style.display = marca.style.display = "";
     tip.innerHTML = `${SEM_L[wd(p.d)]}, ${dLong(p.d)}${p.proj ? " (previsto)" : p.d === HOJE ? " (hoje)" : ""}<br><b style="color:${cor(p.v)}">${fmt(p.v)}</b>`
-      + (p.e ? `<br>entra ${fmt(p.e)}` : "") + (p.s ? `<br>sai ${fmt(p.s)}` : "");
+      + (p.e ? `<br>entra ${fmt(p.e)}` : "") + (p.s ? `<br>sai ${fmt(p.s)}` : "")
+      + (p.re || p.rs ? `<br>ritmo do dia: ${fmtSinal(arred(p.re - p.rs))}` : "");
     tip.style.display = "block";
     const meia = tip.offsetWidth / 2; // não deixa sair do cartão
     tip.style.left = Math.max(meia, Math.min(r.width - meia, x(i) / escala)) + "px";

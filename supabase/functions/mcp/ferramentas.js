@@ -49,9 +49,9 @@ function contexto(dados, hoje) {
   D.aplicarPersonalizadas(cfg.personalizadas); // nomes das formas e categorias criadas pela pessoa
   const contatos = Array.isArray(cfg.contatos) ? cfg.contatos : [];
   const porId = new Map(contatos.map(c => [c.id, c]));
-  const med = cfg.projMedia === true ? D.mediaVendas(itens, hoje) : null;
-  const comImposto = its => (its.some(l => l.auto) ? its : its.concat(D.impostoEstimado(its, cfg.imposto, hoje, med)));
-  return { cfg, itens, hoje, porId, med, comImposto };
+  const ritmo = cfg.projRitmo === false ? null : D.ritmoCaixa(itens, hoje);
+  const comImposto = its => (its.some(l => l.auto) ? its : its.concat(D.impostoEstimado(its, cfg.imposto, hoje, null)));
+  return { cfg, itens, hoje, porId, ritmo, comImposto };
 }
 
 /* Lançamento como sai do MCP: sem campos internos. */
@@ -67,7 +67,7 @@ function saida(l, ctx) {
 }
 
 function situacaoCaixa(ctx, fim) {
-  const ser = D.serie(ctx.comImposto(ctx.itens), ctx.cfg, ctx.hoje, ctx.hoje, fim, ctx.med), a = D.analisa(ser);
+  const ser = D.serie(ctx.comImposto(ctx.itens), ctx.cfg, ctx.hoje, ctx.hoje, fim, ctx.ritmo), a = D.analisa(ser);
   const apertado = a.min && a.fim && a.min.v < Math.max(a.fim.v * 0.15, 500) && a.min.d !== ctx.hoje;
   return { ser, a, estado: a.primeiroNeg ? "vai faltar dinheiro" : apertado ? "atenção" : "saudável" };
 }
@@ -109,7 +109,7 @@ export const FERRAMENTAS = [
           ainda_a_receber: r2(r.prevEntrada), ainda_a_pagar: r2(r.prevSaida) },
         a_receber: { total: receber.total, quantidade: receber.quantidade, atrasado: receber.vencido.total },
         a_pagar: { total: pagar.total, quantidade: pagar.quantidade, vencido: pagar.vencido.total },
-        projecao_usa_media_de_vendas: ctx.med !== null,
+        projecao_estima_pelo_ritmo: ctx.ritmo !== null,
       };
     },
   },

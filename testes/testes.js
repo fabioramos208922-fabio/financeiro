@@ -4,7 +4,7 @@ const pasta = path.join(__dirname, "..", "js", "dominio");
 const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,inicioDoSaldo,movimentosFuturos,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,ritmoCaixa,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,inicioDoSaldo,movimentosFuturos,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -253,6 +253,37 @@ test("projeção só com lançamentos: saldo hoje + a receber − a pagar", () =
   }
 });
 
+test("projeção estima os próximos dias pelo ritmo do mês", () => {
+  const hoje = "2026-12-10", fim = "2026-12-31", cfg = { saldoInicial: 1536.44, saldoData: "2026-12-01" };
+  const base = [
+    { tipo: "entrada", status: "realizado", valor: 225.49, data: "2026-12-06" },
+    { tipo: "saida", status: "realizado", valor: 940.2, data: "2026-12-01", cat: "variavel" },
+  ];
+  const fimDe = (its, f = fim, h = hoje) => { const s = d.serie(its, cfg, h, h, f, d.ritmoCaixa(its, h)); return s[s.length - 1].v; };
+  const r = d.ritmoCaixa(base, hoje);
+  eq([r.dias, r.de, r.ate], [9, "2026-12-01", "2026-12-09"]);
+  const esperado = Math.round((821.73 + (225.49 - 940.2) / 9 * 21) * 100) / 100;
+  eq(fimDe(base), esperado);
+  // conta fixa já paga no mês não se repete nele, mas volta no mês seguinte
+  const comFixa = base.concat({ tipo: "saida", status: "realizado", valor: 300, data: "2026-12-05", cat: "fixa" });
+  eq(fimDe(comFixa), Math.round((esperado - 300) * 100) / 100);
+  assert(fimDe(comFixa, "2027-01-31") < fimDe(base, "2027-01-31") - 590, "fixa volta em janeiro");
+  // o que já está lançado faz parte do ritmo: não soma em dobro; se passar do ritmo, vale o lançado
+  const pagar = v => base.concat({ tipo: "saida", status: "previsto", valor: v, data: "2026-12-20", cat: "variavel" });
+  eq(fimDe(pagar(500)), esperado);
+  eq(fimDe(pagar(5000)), Math.round((821.73 + 225.49 / 9 * 21 - 5000) * 100) / 100);
+  // a conta fixa a pagar soma à parte
+  eq(fimDe(base.concat({ tipo: "saida", status: "previsto", valor: 200, data: "2026-12-20", cat: "fixa" })), Math.round((esperado - 200) * 100) / 100);
+  // o mesmo dia dá o mesmo valor em qualquer período escolhido
+  const longo = d.serie(base, cfg, hoje, hoje, "2027-02-08", r);
+  eq(longo.find(p => p.d === fim).v, esperado);
+  // pouco histórico ou nada lançado: não estima
+  eq(d.ritmoCaixa([], hoje), null);
+  eq(d.ritmoCaixa([{ tipo: "saida", status: "realizado", valor: 500, data: "2026-12-08" }], hoje), null);
+  // começo do mês usa os últimos 7 dias
+  eq(d.ritmoCaixa([{ tipo: "entrada", status: "realizado", valor: 700, data: "2026-11-28" }, { tipo: "entrada", status: "realizado", valor: 1, data: "2026-11-01" }], "2026-12-02").e, 100);
+});
+
 test("saldo nunca informado conta desde o lançamento mais antigo", () => {
   const hoje = "2026-12-09", itens = [
     { tipo: "entrada", status: "realizado", valor: 225.49, data: "2026-12-06" },
@@ -442,7 +473,7 @@ test("integração MCP: dominio.js em dia, protocolo e números iguais aos do si
 
   // números iguais aos do site
   const cfg = dados.cfg, itens = dados.itens;
-  const med = null, comImp = itens.concat(d.impostoEstimado(itens, cfg.imposto, hoje, med));
+  const med = d.ritmoCaixa(itens, hoje), comImp = itens.concat(d.impostoEstimado(itens, cfg.imposto, hoje, null));
   const res = (await chamar("resumo_financeiro")).structuredContent;
   eq(res.saldo_hoje, d.saldoRealizado(itens, cfg, hoje));
   const fimMes = "2026-12-31", aMes = d.analisa(d.serie(comImp, cfg, hoje, hoje, fimMes, med));

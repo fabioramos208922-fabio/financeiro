@@ -87,7 +87,8 @@ function dividirBaixa(l, valor, hoje, novoId) {
 /* ---------- metas e saúde do caixa ---------- */
 function diasNoMes(mk) { return diaDoMes(endOfMonth(mk + "-01")); }
 
-function andamentoMetas(itens, metas, hoje) {
+/* estimado: quanto o ritmo do caixa ainda deve somar ou tirar até o fim do mês. */
+function andamentoMetas(itens, metas, hoje, estimado = 0) {
   const mk = monthKey(hoje), r = resumoMes(itens, mk), dia = diaDoMes(hoje), dias = diasNoMes(mk);
   const prevCat = {};
   for (const l of itens) {
@@ -105,7 +106,7 @@ function andamentoMetas(itens, metas, hoje) {
   const fat = Number(m.faturamento) || 0;
   return {
     r, aReceber, aPagar,
-    fecha: arred(r.resultado + aReceber - aPagar), // pode ser negativo
+    fecha: arred(r.resultado + aReceber - aPagar + estimado), // pode ser negativo
     ritmo: r.entradas / dia * dias,
     faltaPorDia: Math.max(0, fat - r.entradas) / (dias - dia + 1),
     orcamento: Object.keys(CATS).filter(k => orc[k] > 0).map(k => {
@@ -179,7 +180,7 @@ function lerBackup(texto) {
     saldoInicial: numero(b.cfg.saldoInicial),
     saldoData: b.cfg.saldoData,
     ...(b.cfg.saldoDefinido === true ? { saldoDefinido: true } : {}),
-    projMedia: b.cfg.projMedia === true,
+    projRitmo: b.cfg.projRitmo !== false,
     regras: lista(b.cfg.regras)
       .filter(r => typeof r.k === "string" && (r.tipo === "entrada" ? daLista(formas, r.v) : r.tipo === "saida" && daLista(cats, r.v)))
       .map(r => ({ k: r.k, tipo: r.tipo, v: r.v })),

@@ -9,7 +9,7 @@ function renderCfg() {
   $("#cfNome").value = cfg.nome || "";
   $("#cfSaldo").value = fmtCampo(cfg.saldoInicial);
   $("#cfData").value = cfg.saldoData;
-  $("#cfMedia").checked = cfg.projMedia === true;
+  $("#cfRitmo").checked = cfg.projRitmo !== false;
 }
 
 function renderRegras() {
@@ -29,7 +29,7 @@ $("#cfSalvar").onclick = () => {
   if (arred(saldo) !== cfg.saldoInicial || data !== cfg.saldoData) cfg.saldoDefinido = true;
   cfg.saldoInicial = arred(saldo);
   cfg.saldoData = data;
-  cfg.projMedia = $("#cfMedia").checked;
+  cfg.projRitmo = $("#cfRitmo").checked;
   persist("cfg");
   render();
   toast(demo ? "Alterado na demonstração (não é salvo)" : "Configurações salvas");

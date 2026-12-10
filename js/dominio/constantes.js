@@ -19,7 +19,9 @@ const CATS = {
 };
 /* Categorias descontadas para chegar à margem de contribuição. */
 const CUSTO_VAR = ["variavel", "fornecedor", "imposto"];
-/* Formas que entram na média de vendas (na projeção, só se a pessoa ligar em Configurações). */
+/* Contas que se paga uma vez por mês: na estimativa, o que já foi pago neste mês não se repete nele. */
+const CATS_MENSAIS = ["fixa", "imposto"];
+/* Formas que entram na média de vendas por dia da semana. */
 const FORMAS_A_VISTA = ["dinheiro", "pix", "debito"];
 
 const COR_NEUTRA = "#7b8794";
