@@ -86,7 +86,8 @@ function desenharSaldo(sel, ser, H = 290) {
   }).join(" ");
   const linha = path(idx), fechada = `${linha} L${x(idx[idx.length - 1].i)} ${y0} L${x(idx[0].i)} ${y0} Z`;
   g += `<g clip-path="url(#${id}-corte)"><path d="${fechada}" fill="url(#${id})"/>
-    <path d="${linha}" fill="none" stroke="url(#${id}-linha)" stroke-width="7" opacity=".55" filter="url(#${id}-brilho)"/>
+    <path d="${linha}" fill="none" stroke="url(#${id}-linha)" stroke-width="12" opacity=".1" stroke-linejoin="round"/>
+    <path d="${linha}" fill="none" stroke="url(#${id}-linha)" stroke-width="6.5" opacity=".2" stroke-linejoin="round"/>
     <path d="${linha}" fill="none" stroke="url(#${id}-linha)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
   // um ponto em cada dia em que o dinheiro se mexeu; onde nada muda, a linha fica parada
   const raio = estreito || n > 45 ? 2.4 : 3.4;
@@ -115,7 +116,7 @@ function desenharSaldo(sel, ser, H = 290) {
     + textoSVG(bx + larg / 2, by + 17.5, rotUlt, { size: 13, fill: "#fff", peso: 700 }) + "</g>";
 
   box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Saldo dia a dia">
-    <defs>${degrade(id, [[0, "pos", 0.75], [zero, "pos", 0.14], [zero, "neg", 0.14], [1, "neg", 0.75]])}${degrade(id + "-linha", [[0, "pos", 1], [zeroLinha, "pos", 1], [zeroLinha, "neg", 1], [1, "neg", 1]])}<filter id="${id}-brilho" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="5"/></filter><clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
+    <defs>${degrade(id, [[0, "pos", 0.75], [zero, "pos", 0.14], [zero, "neg", 0.14], [1, "neg", 0.75]])}${degrade(id + "-linha", [[0, "pos", 1], [zeroLinha, "pos", 1], [zeroLinha, "neg", 1], [1, "neg", 1]])}<clipPath id="${id}-corte"><rect class="corte" x="${L - 4}" y="0" width="${W - L - R + 8}" height="${H}"/></clipPath></defs>
     ${g}
     <g class="guia" style="display:none"><circle r="11" opacity=".18"/><circle r="5" stroke="var(--surface)" stroke-width="2"/></g>
     <line class="hl" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-opacity=".25" style="display:none"/>

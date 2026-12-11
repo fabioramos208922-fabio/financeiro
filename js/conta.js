@@ -29,7 +29,9 @@ function carregarSupabase() {
 
 /* Mesma forma da coleção do Claude (doc().set/delete e onSnapshot), para estado.js
    gravar e ler do mesmo jeito. Cada mês e a configuração são uma linha da tabela. */
-function colecaoSupabase(uid) {
+/* lerDocumentos(uid) já começa a buscar: a entrada pede os dados junto com a assinatura, em vez de um depois do outro. */
+const lerDocumentos = uid => Promise.resolve(sb.from("documentos").select("id,dados").eq("user_id", uid));
+function colecaoSupabase(uid, primeira) {
   const tabela = () => sb.from("documentos");
   const conferir = ({ error }) => {
     if (error) throw Object.assign(new Error(error.message), { code: error.code });
@@ -42,7 +44,8 @@ function colecaoSupabase(uid) {
     onSnapshot(cb, erro) {
       let ultimo = null;
       const ler = async () => {
-        const { data, error } = await tabela().select("id,dados").eq("user_id", uid);
+        const { data, error } = await (primeira || lerDocumentos(uid));
+        primeira = null;
         if (error) { erro({ code: error.code }); return; }
         const texto = JSON.stringify(data);
         if (texto === ultimo) return;     // nada mudou: não redesenha
@@ -287,10 +290,11 @@ async function entrarNaConta() {
   $("#contaEmail").textContent = $("#cfContaEmail").textContent = usuario.email;
   $("#contaLat").hidden = $("#cfConta").hidden = false;
   $("#fmSenha").hidden = false;
+  const dados = lerDocumentos(usuario.id);
   await carregarAssinatura();
   carregarAviso();
   voltouDoPagamento();
-  return colecaoSupabase(usuario.id);
+  return colecaoSupabase(usuario.id, dados);
 }
 
 /* Sai só depois de gravar o que falta; senão pergunta. */

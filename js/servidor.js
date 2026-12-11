@@ -5,6 +5,7 @@ let servidorLigado = false, csrfServidor = null;
 
 /* O próprio servidor responde /healthz com { servico: "ankorix" }. */
 async function detectarServidor() {
+  if (location.hostname.endsWith(".github.io")) return false; // ali nunca há servidor: não gasta uma ida à internet
   try {
     const r = await fetch("/healthz", { cache: "no-store" });
     servidorLigado = r.ok && (await r.json()).servico === "ankorix";

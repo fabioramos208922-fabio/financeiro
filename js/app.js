@@ -30,7 +30,6 @@ function render() {
   // na primeira vez conta do zero; depois, só o que mudou
   animar(painelAtivo(), !render.jaAnimou);
   render.jaAnimou = true;
-  vidrarSite();
 }
 
 /* ---------- abas ---------- */
@@ -95,12 +94,20 @@ window.addEventListener("resize", () => {
 });
 
 /* Luz dos cartões acompanha o mouse. */
+let luzPendente = null, luzQuadro = 0;
 document.addEventListener("pointermove", e => {
   const t = e.target.closest && e.target.closest(".tile");
-  if (!t) return;
-  const r = t.getBoundingClientRect();
-  t.style.setProperty("--mx", e.clientX - r.left + "px");
-  t.style.setProperty("--my", e.clientY - r.top + "px");
+  if (!t) { luzPendente = null; return; }
+  luzPendente = { t, x: e.clientX, y: e.clientY };
+  if (luzQuadro) return;
+  luzQuadro = requestAnimationFrame(() => {
+    luzQuadro = 0;
+    const p = luzPendente;
+    if (!p || !p.t.isConnected) return;
+    const r = p.t.getBoundingClientRect();
+    p.t.style.setProperty("--mx", p.x - r.left + "px");
+    p.t.style.setProperty("--my", p.y - r.top + "px");
+  });
 });
 
 /* Virou o dia com a página aberta. */

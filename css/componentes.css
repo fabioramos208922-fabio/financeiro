@@ -154,7 +154,8 @@ input[type=text],input[type=date],input[type=month],select{background:var(--surf
   .marcos{transition:opacity .35s}
   .tile{transition:transform .18s}
   .tile:hover{transform:translateY(-2px)}
-  .pulso{animation:pulso 2s ease-out infinite}
+  /* poucas vezes: sem parar, obrigaria a redesenhar o gráfico o tempo todo */
+  .pulso{opacity:0;animation:pulso 2s ease-out 4}
   .anima .tile{animation:surge .5s ease-out backwards}
   .anima .tile:nth-child(2){animation-delay:.07s} .anima .tile:nth-child(3){animation-delay:.14s} .anima .tile:nth-child(4){animation-delay:.21s}
   .anima .coluna{animation:crescey .8s cubic-bezier(.2,.8,.2,1) backwards}
