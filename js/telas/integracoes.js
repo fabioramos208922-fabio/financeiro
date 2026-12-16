@@ -1,7 +1,7 @@
 /* Cartão "Integrações (MCP)" em Configurações: gera e revoga chaves de leitura para o CRM ou o Claude.
    A chave é criada no banco (supabase/integracao.sql) e mostrada uma vez só; o servidor MCP
    é a função supabase/functions/mcp. Passo a passo: docs/INTEGRACAO-MCP.md. */
-let chavesCarregadas = false, gerandoChave = false, chavesOk = false;
+let chavesCarregadas = false, gerandoChave = false, chavesOk = false, chavesLista = [];
 const urlMcp = () => (typeof SUPABASE_URL === "string" && SUPABASE_URL ? SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/mcp" : "");
 const integracaoLigada = () => typeof usuario !== "undefined" && !!usuario && !demo && !!sb && !(typeof servidorLigado !== "undefined" && servidorLigado);
 
@@ -19,6 +19,8 @@ async function listarChaves() {
   const { data, error } = await sb.rpc("minhas_chaves_integracao");
   if (error) { chavesOk = false; $("#igCard").hidden = true; return; }
   chavesOk = true;
+  chavesLista = data;
+  desenharCrm();
   $("#igCard").hidden = !integracaoLigada();
   const quando = iso => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "nunca");
   caixa.innerHTML = data.length

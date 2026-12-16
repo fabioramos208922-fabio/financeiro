@@ -13,7 +13,7 @@
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 <link rel="stylesheet" href="css/base.css?v=6d2cb2f2">
 <link rel="stylesheet" href="css/layout.css?v=ac09f83c">
-<link rel="stylesheet" href="css/componentes.css?v=4e257b50">
+<link rel="stylesheet" href="css/componentes.css?v=fe40175b">
 <link rel="stylesheet" href="css/futurista.css?v=3c81b522">
 <link rel="stylesheet" href="css/completo.css?v=7c1e9300">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
@@ -327,8 +327,12 @@
     </div>
     <div class="card" id="ccCard" hidden>
       <div class="card-h"><h2>CRM Trilha Certa</h2><span class="sp"></span><span class="chip" id="ccEstado">Desconectado</span></div>
-      <p class="small muted" style="margin-top:0">Traz para o Alívio os pagamentos registrados no CRM, para você conferir e lançar. Somente leitura: o Alívio não muda nada no CRM.</p>
-      <form id="ccForm" autocomplete="off">
+      <p class="small muted" style="margin-top:0">Liga o Alívio ao seu CRM. Somente leitura: um não muda nada no outro.</p>
+      <ul class="ig-chaves">
+        <li><div class="ig-info"><b>Seu caixa no CRM</b><small id="ccCaixaInfo"></small></div><span class="chip" id="ccCaixa"></span></li>
+        <li><div class="ig-info"><b>Pagamentos do CRM no Alívio</b><small id="ccInfo" style="overflow-wrap:anywhere"></small></div><span class="chip in" id="ccPagOk" hidden>Conectado</span><button type="button" class="btn sm" id="ccAbrir" aria-controls="ccForm" aria-expanded="false">Ligar</button></li>
+      </ul>
+      <form id="ccForm" autocomplete="off" style="margin-top:12px" hidden>
         <ol class="steps">
           <li>No CRM, abra <b>Configurações → Integrações → Conectar outros sistemas</b> e crie uma chave com o nome <i>Alívio</i> e a permissão <b>Ler dados</b>.</li>
           <li>Copie o endereço do servidor MCP e a chave <code>crm_…</code> e cole aqui embaixo.</li>
@@ -338,8 +342,7 @@
         <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn pri" id="ccConectar">Conectar CRM</button></div>
       </form>
       <div id="ccLigado" hidden>
-        <p class="small" id="ccInfo" style="overflow-wrap:anywhere"></p>
-        <div class="row"><button type="button" class="btn pri" id="ccVer">Ver recebimentos</button><button type="button" class="btn" id="ccTestar">Testar conexão</button><button type="button" class="btn danger" id="ccDesligar">Desconectar</button></div>
+        <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="ccVer">Ver recebimentos</button><button type="button" class="btn" id="ccTestar">Testar conexão</button><button type="button" class="btn danger" id="ccDesligar">Desconectar</button></div>
       </div>
       <p class="small" id="ccAviso" role="status" style="margin:12px 0 0" hidden></p>
     </div>
@@ -673,8 +676,8 @@
 <script src="js/telas/configuracoes.js?v=90fe4314"></script>
 <script src="js/telas/extrato.js?v=04f59344"></script>
 <script src="js/telas/contatos.js?v=7ccf6679"></script>
-<script src="js/telas/integracoes.js?v=7e885482"></script>
-<script src="js/telas/crm.js?v=4f8b852b"></script>
+<script src="js/telas/integracoes.js?v=8fe4ba5d"></script>
+<script src="js/telas/crm.js?v=c98eab50"></script>
 <script src="js/telas/cobranca.js?v=77c392d7"></script>
 <script src="js/telas/imposto.js?v=da3b58d8"></script>
 <script src="js/telas/metas.js?v=a7172601"></script>

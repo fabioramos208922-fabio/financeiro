@@ -10,16 +10,35 @@ async function chamarCrm(body) {
   throw new Error((corpo && corpo.erro) || "O CRM não respondeu. Tente de novo em instantes.");
 }
 
+/* A chave que o CRM usa para ler o caixa: a ativa com uso mais recente (de preferência com CRM no nome). */
+function chaveDoCrm() {
+  const usadas = chavesLista.filter(c => !c.revogada && c.ultimo_uso && /crm/i.test(c.nome));
+  return usadas.sort((a, b) => b.ultimo_uso.localeCompare(a.ultimo_uso))[0] || null;
+}
+
+let ccAberto = false;
 function desenharCrm() {
-  const ligada = integracaoLigada() && !!crm, conectado = ligada && crm.conectado;
-  $("#crmCard").hidden = !conectado;
-  $("#ccCard").hidden = !ligada;
-  if (!ligada) return;
-  $("#ccEstado").textContent = conectado ? "Conectado" : "Desconectado";
-  $("#ccEstado").className = "chip" + (conectado ? " in" : "");
-  $("#ccForm").hidden = conectado;
-  $("#ccLigado").hidden = !conectado;
-  if (conectado) $("#ccInfo").textContent = `${crm.url} · chave …${crm.final} · desde ${new Date(crm.desde).toLocaleDateString("pt-BR")}`;
+  const logado = integracaoLigada(), pagamentos = logado && !!crm && crm.conectado, caixa = logado ? chaveDoCrm() : null;
+  $("#crmCard").hidden = !pagamentos;
+  $("#ccCard").hidden = !(logado && (crm || chavesOk));
+  if ($("#ccCard").hidden) return;
+  const ligado = pagamentos || !!caixa;
+  $("#ccEstado").textContent = ligado ? "Conectado" : "Desconectado";
+  $("#ccEstado").className = "chip" + (ligado ? " in" : "");
+  $("#ccCaixa").textContent = caixa ? "Conectado" : "Desligado";
+  $("#ccCaixa").className = "chip" + (caixa ? " in" : "");
+  $("#ccCaixaInfo").textContent = caixa
+    ? `Último acesso do CRM em ${new Date(caixa.ultimo_uso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`
+    : "Gere uma chave com o nome CRM em Integrações (MCP), logo abaixo, e cole no CRM.";
+  $("#ccInfo").textContent = pagamentos
+    ? `${crm.url} · chave …${crm.final} · desde ${new Date(crm.desde).toLocaleDateString("pt-BR")}`
+    : "Opcional: traz o que foi pago no CRM para você conferir e lançar.";
+  $("#ccPagOk").hidden = !pagamentos;
+  $("#ccAbrir").hidden = pagamentos || !crm;
+  $("#ccAbrir").textContent = ccAberto ? "Fechar" : "Ligar";
+  $("#ccAbrir").setAttribute("aria-expanded", ccAberto);
+  $("#ccForm").hidden = pagamentos || !ccAberto;
+  $("#ccLigado").hidden = !pagamentos;
 }
 
 function renderCrm() {
@@ -48,12 +67,23 @@ async function comBotao(sel, texto, avisoSel, acao) {
 }
 
 /* ---------- conexão ---------- */
+$("#ccAbrir").onclick = () => {
+  ccAberto = !ccAberto;
+  $("#ccAviso").hidden = true;
+  desenharCrm();
+  if (ccAberto) $("#ccUrl").focus();
+};
+/* Conectou no CRM em outra aba: ao voltar, o estado se atualiza sozinho. */
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && integracaoLigada() && !$("#ccCard").hidden) listarChaves();
+});
 $("#ccForm").addEventListener("submit", e => {
   e.preventDefault();
   if (!integracaoLigada()) return;
   comBotao("#ccConectar", "Testando a conexão…", "#ccAviso", async () => {
     crm = await chamarCrm({ acao: "conectar", url: $("#ccUrl").value.trim(), chave: $("#ccChave").value.trim() });
     $("#ccForm").reset();
+    ccAberto = false;
     desenharCrm();
     return "CRM conectado. Os pagamentos estão em Importar extrato.";
   });

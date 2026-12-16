@@ -237,4 +237,5 @@ input[type=text],input[type=date],input[type=month],select{background:var(--surf
 .ig-chaves li .ig-info{flex:1;min-width:0}
 .ig-chaves li .ig-info small{display:block;color:var(--muted);font-size:.78rem}
 .ig-chaves li.revogada{opacity:.55}
+.ig-chaves .chip[hidden],.ig-chaves .btn[hidden]{display:none}
 @media (max-width:520px){.ig-linha{flex-direction:column}}
