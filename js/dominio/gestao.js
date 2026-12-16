@@ -200,8 +200,8 @@ function lerBackup(texto) {
         && (l.tipo === "entrada" || l.tipo === "saida") && (l.status === "realizado" || l.status === "previsto")
         && Number.isFinite(l.valor) && l.valor > 0;
       if (!ok) { ignorados++; continue; }
-      const n = { id: String(l.id), tipo: l.tipo, status: l.status, data: l.data, valor: l.valor, desc: String(l.desc || ""), origem: l.origem === "extrato" ? "extrato" : "manual", criado: numero(l.criado) };
-      for (const k of ["fitid", "extratoDesc", "contatoId", "grupo", "parcela"]) if (l[k]) n[k] = String(l[k]);
+      const n = { id: String(l.id), tipo: l.tipo, status: l.status, data: l.data, valor: l.valor, desc: String(l.desc || ""), origem: ["extrato", "crm"].includes(l.origem) ? l.origem : "manual", criado: numero(l.criado) };
+      for (const k of ["fitid", "extratoDesc", "crmId", "contatoId", "grupo", "parcela"]) if (l[k]) n[k] = String(l[k]);
       if (l.tipo === "entrada") n.forma = daLista(formas, l.forma) ? l.forma : "outra";
       else n.cat = daLista(cats, l.cat) ? l.cat : "variavel";
       ids.add(n.id);

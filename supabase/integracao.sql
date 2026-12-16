@@ -82,3 +82,59 @@ grant execute on function public.gerar_chave_integracao(text) to authenticated;
 grant execute on function public.minhas_chaves_integracao() to authenticated;
 grant execute on function public.revogar_chave_integracao(uuid) to authenticated;
 grant execute on function public.ler_dados_integracao(text) to service_role;
+
+-- ---------- Conexão com o CRM: o Alívio LÊ os recebimentos (função "crm-recebimentos") ----------
+-- A pessoa cola o endereço e a chave crm_... em Configurações > CRM. A chave fica no cofre do Supabase
+-- (Vault, criptografada) e nunca volta para o navegador: a tela só vê os 4 últimos caracteres.
+create extension if not exists supabase_vault with schema vault;
+
+create table if not exists public.conexoes_crm (
+  user_id   uuid primary key references auth.users (id) on delete cascade,
+  url       text not null,
+  segredo   uuid not null,           -- id da chave no cofre
+  final     text not null,
+  conectado timestamptz not null default now()
+);
+alter table public.conexoes_crm enable row level security;
+-- Ninguém lê a tabela direto: só a Edge Function, pelas funções abaixo.
+revoke all on public.conexoes_crm from anon, authenticated;
+
+-- Apagou a conexão (ou a conta): a chave sai do cofre junto.
+create or replace function public.limpar_segredo_crm() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from vault.secrets where id = old.segredo;
+  return old;
+end $$;
+drop trigger if exists limpar_segredo_crm on public.conexoes_crm;
+create trigger limpar_segredo_crm after delete on public.conexoes_crm
+  for each row execute function public.limpar_segredo_crm();
+
+create or replace function public.salvar_conexao_crm(dono uuid, endereco text, chave text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.conexoes_crm where user_id = dono;
+  insert into public.conexoes_crm (user_id, url, segredo, final)
+  values (dono, endereco, vault.create_secret(chave), right(chave, 4));
+end $$;
+
+create or replace function public.ler_conexao_crm(dono uuid)
+returns table (url text, chave text, final text, conectado timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select c.url, s.decrypted_secret, c.final, c.conectado
+  from public.conexoes_crm c join vault.decrypted_secrets s on s.id = c.segredo
+  where c.user_id = dono;
+$$;
+
+create or replace function public.apagar_conexao_crm(dono uuid) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.conexoes_crm where user_id = dono;
+$$;
+
+revoke execute on function public.limpar_segredo_crm() from public, anon, authenticated;
+revoke execute on function public.salvar_conexao_crm(uuid, text, text) from public, anon, authenticated;
+revoke execute on function public.ler_conexao_crm(uuid) from public, anon, authenticated;
+revoke execute on function public.apagar_conexao_crm(uuid) from public, anon, authenticated;
+grant execute on function public.salvar_conexao_crm(uuid, text, text) to service_role;
+grant execute on function public.ler_conexao_crm(uuid) to service_role;
+grant execute on function public.apagar_conexao_crm(uuid) to service_role;

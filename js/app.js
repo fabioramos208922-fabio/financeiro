@@ -26,6 +26,7 @@ function render() {
   desenharTela(renderCfg);
   desenharTela(renderCobranca);
   desenharTela(renderIntegracoes);
+  desenharTela(renderCrm);
   desenharTela(renderImposto);
   // na primeira vez conta do zero; depois, só o que mudou
   animar(painelAtivo(), !render.jaAnimou);

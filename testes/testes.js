@@ -1,10 +1,10 @@
 /* Testes das regras de negócio. Rodar com: node testes/testes.js */
 const fs = require("fs"), path = require("path"), vm = require("vm"), test = require("node:test"), assert = require("node:assert");
 const pasta = path.join(__dirname, "..", "js", "dominio");
-const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "demo", "personalizadas", "gestao", "planilha"]
+const codigo = ["constantes", "datas", "valores", "calculos", "leitura-extrato", "classificacao", "crm", "demo", "personalizadas", "gestao", "planilha"]
   .map(n => fs.readFileSync(path.join(pasta, n + ".js"), "utf8")).join("\n");
 const d = vm.runInThisContext(`(function(){${codigo}
-return {itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,ritmoCaixa,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,inicioDoSaldo,movimentosFuturos,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
+return {prepararCrm,achaDoCrm,itensResultado,limiteMei,impostoEstimado,faturamentoMes,padraoImportacao,ehInvestimento,serie,ritmoCaixa,mediaVendas,atrasadosReceber,resumoItens,parseBR,parseDateAny,addMonths,parseOFX,parseCSV,classify,ruleKey,serie,analisa,resumoMes,saldoRealizado,inicioDoSaldo,movimentosFuturos,jaImportado,achaPrevisto,mediaEntradasDia,gerarDemo,saldoContatos,telefoneWhats,dividirParcelas,gerarRepeticoes,planoParcelas,dividirBaixa,andamentoMetas,pontoEquilibrio,diasDeFolego,resumoAno,montarCSV,lerBackup,enriquecerDemo,planilhaAno,crc32,dataExcel,colunaExcel,FORMAS,CATS,aplicarPersonalizadas};})()`);
 const eq = assert.deepStrictEqual;
 
 test("valores brasileiros", () => {
@@ -508,4 +508,67 @@ test("integração MCP: dominio.js em dia, protocolo e números iguais aos do si
   const vazio = m.montarDados([{ id: "_conta", dados: {} }]);
   const rv = (await m.tratarMensagem({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "resumo_financeiro", arguments: {} } }, async () => vazio, agora)).result.structuredContent;
   eq([rv.saldo_hoje, rv.a_receber.total, rv.situacao], [0, 0, "saudável"]);
+});
+
+const regrasCrm = () => import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase", "functions", "crm-recebimentos", "regras.js")).href);
+test("CRM: traduz os recebimentos e avisa o que não entendeu", async () => {
+  const r = await regrasCrm();
+  const bom = { id: "p1", recebido_em: "2026-12-11T01:30:00.000Z", valor: 150.5, forma: "cartao_credito", cliente: { id: "c1", nome: "Ana", telefone: null }, oportunidade: { id: "o1", titulo: "Passeio" }, observacao: null };
+  eq(r.traduzir(bom), { id: "p1", data: "2026-12-10", valor: 150.5, forma: "credito", cliente: "Ana", desc: "Passeio · Ana" });
+  eq(r.traduzir({ ...bom, forma: "boleto" }).forma, "outra");
+  for (const ruim of [null, { ...bom, id: "" }, { ...bom, valor: 0 }, { ...bom, valor: "1.234,50" }, { ...bom, recebido_em: "ontem" }]) eq(r.traduzir(ruim), null);
+  const l = r.traduzirLista({ quantidade: 3, recebimentos: [bom, { valor: 1 }, { ...bom, status: "estornado" }] });
+  eq([l.recebimentos.length, l.ilegiveis, l.cortado], [1, 1, false]);
+  eq(r.traduzirLista({ quantidade: 9, recebimentos: [bom] }).cortado, true);
+  assert.throws(() => r.traduzirLista({}));
+  eq(r.erroPeriodo("2026-12-01", "2026-12-31"), "");
+  for (const u of ["http://crm.com/api/mcp", "https://localhost/x", "https://10.0.0.1/x", "https://0x7f000001/", "https://[::1]/x", "https://a:b@crm.com/", "https://crm.com:8443/", "https://x.internal/", "nada"]) eq(r.limparUrl(u), null, u);
+  eq(r.limparUrl(" https://crm.exemplo.com/api/mcp "), "https://crm.exemplo.com/api/mcp");
+  eq(r.erroChave("crm_" + "a1".repeat(24)), "");
+  for (const k of ["", "crm_site_" + "a1".repeat(24), "alv_" + "a1".repeat(24), "crm_123"]) assert(r.erroChave(k), k);
+  for (const p of [["", "2026-12-01"], ["2026-12-02", "2026-12-01"], ["2024-01-01", "2026-12-01"], ["2026-02-31", "2026-03-01"]]) assert(r.erroPeriodo(...p), p.join());
+});
+test("CRM: conversa MCP em JSON ou SSE, com sessão, e só lê", async () => {
+  const r = await regrasCrm();
+  const lista = { quantidade: 1, recebimentos: [{ id: "p1", recebido_em: "2026-12-10", valor: 10, forma: "pix" }] };
+  for (const sse of [false, true]) {
+    const pedidos = [];
+    const buscar = async (url, o) => {
+      const m = JSON.parse(o.body);
+      pedidos.push([m.method, o.headers["Mcp-Session-Id"], o.headers.Authorization, m.params && m.params.name]);
+      if (m.id === undefined) return new Response(null, { status: 202 });
+      const corpo = JSON.stringify({ jsonrpc: "2.0", id: m.id, result: m.method === "initialize" ? { protocolVersion: "2025-06-18" } : { content: [{ type: "text", text: JSON.stringify(lista) }] } });
+      return new Response(sse ? `event: message\ndata: ${corpo}\n\n` : corpo, { headers: { "Content-Type": sse ? "text/event-stream" : "application/json", "Mcp-Session-Id": "s1" } });
+    };
+    eq((await r.buscarRecebimentos({ url: "https://x", token: "t", de: "2026-12-01", ate: "2026-12-10", buscar })).recebimentos.map(p => p.id), ["p1"]);
+    eq(pedidos, [["initialize", undefined, "Bearer t", undefined], ["notifications/initialized", "s1", "Bearer t", undefined], ["tools/call", "s1", "Bearer t", "listar_recebimentos"]]);
+  }
+  await assert.rejects(r.buscarRecebimentos({ url: "https://x", token: "t", buscar: async () => new Response("", { status: 401 }) }), /chave/);
+  await assert.rejects(r.buscarRecebimentos({ url: "https://x", token: "t", buscar: async () => new Response("<html>segredo") }), e => /não respondeu como/.test(e.message) && !/segredo/.test(e.message));
+  assert.throws(() => r.conteudo({ isError: true, content: [{ type: "text", text: "sem permissão" }] }), /sem permissão/);
+});
+test("CRM: não duplica e só dá baixa no cliente certo", () => {
+  const p = (id, valor, cliente, data = "2026-12-10") => ({ id, valor, cliente, data, forma: "pix", desc: cliente });
+  const contatos = [{ id: "a", nome: "Ána" }, { id: "b", nome: "Bia" }];
+  const l = (id, valor, extra) => ({ id, valor, data: "2026-12-11", tipo: "entrada", status: "previsto", forma: "fiado", ...extra });
+  const itens = [l("1", 100, { contatoId: "b" }), l("2", 100, { contatoId: "a" }), l("3", 50, { status: "realizado", crmId: "velho" }),
+    l("4", 70, { status: "realizado" }), l("5", 30, { contatoId: "b" })];
+  const ver = ps => d.prepararCrm(ps, itens, contatos).map(r => [r.crmId, r.incluir, r.dup, r.repetido, r.prev]);
+  eq(ver([p("n1", 100, "Ana"), p("velho", 50, "Ana"), p("n2", 70, "Ana"), p("n3", 70, "Ana"), p("n4", 30, "Ana"), p("n4", 30, "Ana")]), [
+    ["n1", true, false, false, "2"],
+    ["velho", false, true, false, null],
+    ["n2", false, false, true, null],     // já entrou à mão ou pelo extrato
+    ["n3", true, false, false, null],     // o segundo de mesmo valor é outro pagamento
+    ["n4", true, false, false, null],     // o previsto de 30 é da Bia
+    ["n4", false, true, false, null],     // repetido na mesma resposta
+  ]);
+  const usados = new Set();
+  eq(d.achaDoCrm({ data: "2026-12-12", valor: 50 }, itens, usados).id, "3");
+  eq(d.achaDoCrm({ data: "2026-12-12", valor: -50 }, itens, usados), null);
+  eq(d.achaDoCrm({ data: "2026-12-20", valor: 50 }, itens, usados), null);
+});
+test("CRM: o backup guarda a marca do pagamento", () => {
+  const l = { id: "1", tipo: "entrada", status: "realizado", data: "2026-12-10", valor: 10, forma: "pix", origem: "crm", crmId: "p1" };
+  const b = d.lerBackup(JSON.stringify({ app: "caixacerto", cfg: { saldoData: "2026-12-01" }, months: { "2026-12": [l] } }));
+  eq([b.months["2026-12"][0].origem, b.months["2026-12"][0].crmId], ["crm", "p1"]);
 });

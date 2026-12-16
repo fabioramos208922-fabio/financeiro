@@ -21,7 +21,10 @@ function prepararImportacao(rows, itens, regras) {
   const usados = new Set();
   return [...rows].sort((a, b) => a.data.localeCompare(b.data)).map(r => {
     const dup = jaImportado(r, itens);
-    const prev = dup ? null : achaPrevisto(r, itens, usados);
+    // o mesmo dinheiro já lançado pelo CRM vem desmarcado, para não contar duas vezes
+    const doCrm = dup ? null : achaDoCrm(r, itens, usados);
+    if (doCrm) usados.add(doCrm.id);
+    const prev = dup || doCrm ? null : achaPrevisto(r, itens, usados);
     // aplicação/resgate vem desmarcado: o dinheiro só mudou de lugar (a pessoa pode marcar)
     const investimento = !dup && !prev && ehInvestimento(r.desc);
     if (prev) usados.add(prev.id);
@@ -33,7 +36,7 @@ function prepararImportacao(rows, itens, regras) {
     if (!c.v) c = { v: padraoImportacao(r.desc, r.valor), origem: "padrao", revisar: true };
     return {
       ...r, tipo: r.valor > 0 ? "entrada" : "saida", v: c.v, origemCls: c.origem, revisar: c.revisar,
-      incluir: !dup && !investimento, dup, investimento, prev: prev ? prev.id : null, prevDesc: prev ? prev.desc : null,
+      incluir: !dup && !investimento && !doCrm, dup, investimento, repetido: !!doCrm, prev: prev ? prev.id : null, prevDesc: prev ? prev.desc : null,
     };
   });
 }
@@ -46,7 +49,12 @@ async function lerArquivo(f) {
   if (txt.includes("\uFFFD")) txt = new TextDecoder("windows-1252").decode(buf);
   const { rows, erro } = extrairLinhas(f.name, txt);
   if (erro) { toast(erro); return; }
-  imp = prepararImportacao(rows, allItens(), cfg.regras);
+  mostrarImportacao(prepararImportacao(rows, allItens(), cfg.regras));
+}
+
+/* Abre a conferência (extrato ou CRM). */
+function mostrarImportacao(linhas) {
+  imp = linhas;
   renderImp();
   $("#impCard").hidden = false;
   $("#impCard").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -57,12 +65,14 @@ const preenchidoPadrao = r => r.incluir && r.origemCls === "padrao";
 
 function etiquetaOrigem(r) {
   if (r.dup) return '<span class="chip mut">já importado</span>';
+  if (r.repetido && !r.incluir) return `<span class="chip warn">${r.crmId ? "parece já lançado" : "já veio do CRM"}</span>`;
   if (r.investimento && !r.incluir) return '<span class="chip mut">investimento: não entra</span>';
   if (r.origemCls === "previsto") return `<span class="chip in">baixa: ${esc(r.prevDesc || "previsto")}</span>`;
   const [cls, txt] = {
     regra: ["acc", "sua regra"],
     padrao: ["warn", "confira"],
     ia: ["warn", "IA, confira"],
+    crm: ["acc", "CRM"],
     auto: r.revisar ? ["warn", "confira"] : ["acc", "automático"],
     voce: ["acc", "você"],
   }[r.origemCls] || ["out", "preencha"];
@@ -72,12 +82,14 @@ function etiquetaOrigem(r) {
 function renderImpTopo() {
   const novos = imp.filter(r => r.incluir), pend = imp.filter(semClasse).length;
   const invs = imp.filter(r => r.investimento && !r.incluir).length, padrao = imp.filter(preenchidoPadrao).length;
+  const reps = imp.filter(r => r.repetido && !r.incluir).length, doCrm = imp.some(r => r.crmId);
   const dups = imp.filter(r => r.dup).length, baixas = novos.filter(r => r.prev).length;
-  $("#impTitulo").textContent = `${imp.length} movimentações no arquivo`;
+  $("#impTitulo").textContent = doCrm ? `${imp.length} recebimentos no CRM` : `${imp.length} movimentações no arquivo`;
   $("#impResumo").textContent = [
     `${novos.length} para importar`,
     baixas ? `${baixas} vão dar baixa em contas previstas` : "",
     dups ? `${dups} já tinham sido importadas (ignoradas)` : "",
+    reps ? `${reps} desmarcadas porque parecem já lançadas (mesmo valor e data próxima)` : "",
     invs ? `${invs} de aplicação ou resgate desmarcadas (o dinheiro só mudou de lugar)` : "",
     pend ? `${pend} sem categoria: escreva ou escolha${sample ? " ou use a IA" : ""}`
       : padrao ? `${padrao} preenchidas sozinhas pelo sinal (+ entrada, − saída): confira as marcadas "confira"` : "tudo classificado",
@@ -178,16 +190,19 @@ $("#btnImportar").onclick = () => {
   cfg.regras = cfg.regras || [];
   for (const r of imp) {
     if (!r.incluir || r.dup || (!r.v && !r.prev)) continue;
-    const doExtrato = { data: r.data, origem: "extrato", fitid: r.fitid, extratoDesc: r.desc };
+    const doExtrato = r.crmId ? { data: r.data, origem: "crm", crmId: r.crmId }
+      : { data: r.data, origem: "extrato", fitid: r.fitid, extratoDesc: r.desc };
+    const contato = r.cliente ? contatoPorNome(r.cliente, "cliente") : null;
+    if (contato) doExtrato.contatoId = contato.id;
     const previsto = r.prev && findItem(r.prev);
     // Pode já ter recebido baixa manual enquanto a conferência estava aberta.
     if (previsto && previsto.status === "previsto") { darBaixa(previsto, doExtrato); n.baixas++; continue; }
     const l = { id: uid(), tipo: r.tipo, status: "realizado", valor: arred(Math.abs(r.valor)), desc: r.desc, criado: Date.now(), ...doExtrato };
     l[r.tipo === "entrada" ? "forma" : "cat"] = r.v;
-    if (previsto) { removeItem(previsto.id); l.id = previsto.id; l.desc = previsto.desc || r.desc; if (previsto.contatoId) l.contatoId = previsto.contatoId; }
+    if (previsto) { removeItem(previsto.id); l.id = previsto.id; l.desc = previsto.desc || r.desc; if (previsto.contatoId && !l.contatoId) l.contatoId = previsto.contatoId; }
     saveItem(l);
     n.novos++;
-    if (r.origemCls === "voce" || r.origemCls === "ia") {
+    if (!r.crmId && (r.origemCls === "voce" || r.origemCls === "ia")) {
       mudouRegras = true;
       if (aprenderRegra(r)) n.regras++;
     }

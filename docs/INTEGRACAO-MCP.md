@@ -1,12 +1,14 @@
 # Integração do Alívio por MCP (somente leitura)
 
 O Alívio tem um **servidor MCP** (Model Context Protocol) para outros sistemas **consultarem** o caixa
-de uma conta: o CRM Torrinha, o Claude ou qualquer cliente MCP.
+de uma conta: o CRM Trilha Certa, o Claude ou qualquer cliente MCP.
 
 - **Somente leitura.** Não existe nenhuma ferramenta que lance, altere ou apague. A chave também só lê no banco.
 - **Uma chave por conta.** Cada chave dá acesso ao caixa de uma conta só (a conta que gerou a chave).
 - **Mesmos números do site.** Os cálculos vêm do próprio código do app (`js/dominio`), empacotado em
   `supabase/functions/mcp/dominio.js`. Um teste confere que saldo, projeção e resultado batem com o site.
+
+Para o caminho contrário (pagamentos do CRM entrando no Alívio), veja [INTEGRACAO-CRM.md](INTEGRACAO-CRM.md).
 
 ## Peças
 
@@ -34,7 +36,7 @@ de uma conta: o CRM Torrinha, o Claude ou qualquer cliente MCP.
 ## Gerar a chave
 
 1. Entre no Alívio com a conta da empresa → **Configurações → Integrações (MCP)**.
-2. Escreva para quem é (ex.: `CRM Torrinha`) → **Gerar chave**.
+2. Escreva para quem é (ex.: `CRM Trilha Certa`) → **Gerar chave**.
 3. Copie a chave `alv_...` **na hora**. O banco guarda só o resumo (SHA-256): ela não aparece de novo.
 4. Copie também o **Endereço do servidor MCP**:
    `https://trvokezrgvplkuhhcdfj.supabase.co/functions/v1/mcp`
@@ -76,18 +78,10 @@ curl -s $URL -H "Authorization: Bearer $CHAVE" -H "Content-Type: application/jso
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"resumo_financeiro","arguments":{}}}'
 ```
 
-## Conectar ao CRM Torrinha
+## Conectar ao CRM Trilha Certa
 
-No repositório do CRM, `docs/INTEGRACAO-ALIVIO.md`. Resumo das variáveis no Render:
-
-```
-ALIVIO_MCP_MODE=real
-ALIVIO_MCP_URL=https://trvokezrgvplkuhhcdfj.supabase.co/functions/v1/mcp
-ALIVIO_MCP_TOKEN=alv_...
-ALIVIO_TENANT_ID=<id da empresa no CRM>
-```
-
-O CRM mostra o bloco **Caixa no Alívio** no Painel Executivo (só para admin).
+No CRM, abra **Configurações → Integrações → Alívio (financeiro)**, cole o endereço do servidor MCP e a chave
+`alv_...` e clique em **Conectar Alívio**. O caixa aparece no Painel Executivo.
 
 ## Conectar ao Claude Desktop (opcional)
 
