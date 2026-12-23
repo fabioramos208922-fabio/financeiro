@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
 <link rel="stylesheet" href="css/conta.css?v=ebc067a6">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
-<link rel="stylesheet" href="css/admin.css?v=ba42ade5">
+<link rel="stylesheet" href="css/admin.css?v=4f5f338c">
 <link rel="stylesheet" href="css/vidro-site.css?v=7ff9521c">
 <link rel="stylesheet" href="css/tema-alivio.css?v=b16cd6b5">
 </head>
@@ -433,7 +433,8 @@
 
     <div class="adm-parte" data-parte="ranking" hidden>
       <div class="card adm-rank-card">
-        <div class="card-h"><div><h3>Ranking das empresas</h3><span class="small muted">Só a posição. Os valores de cada empresa não aparecem.</span></div></div>
+        <div class="card-h"><div><h3>Ranking das empresas</h3><span class="small muted">Só administradores veem esta tela.</span></div><span class="sp"></span><button type="button" class="btn sm" id="rkSaldos" aria-pressed="false">Mostrar saldos</button></div>
+        <div class="adm-total" id="rkTotal" hidden></div>
         <div class="row adm-rank-barra">
           <div class="seg" id="rkPor" role="group" aria-label="Ordenar o ranking por"><button type="button" data-por="lucro" aria-pressed="true">Mais lucro</button><button type="button" data-por="entradas" aria-pressed="false">Mais entradas</button></div>
           <span class="sp"></span>
@@ -764,7 +765,7 @@
 <script src="js/conta.js?v=c4737398"></script>
 <script src="js/assinatura.js?v=6f4ef235"></script>
 <script src="js/telas/suporte.js?v=6cede5ef"></script>
-<script src="js/telas/admin.js?v=9668727c"></script>
+<script src="js/telas/admin.js?v=c7651096"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/telas/hoje.js?v=2c786d5e"></script>
 <script src="js/telas/painel.js?v=98aede6e"></script>

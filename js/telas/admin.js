@@ -348,8 +348,8 @@ $("#fmAviso").addEventListener("submit", e => {
 $("#avTirar").onclick = async () => { if (await acaoAdmin("admin_avisar", { texto: "", ate: null }, "Aviso tirado do ar.")) carregarAviso(); };
 
 /* ---------- ranking (supabase/ranking.sql) ---------- */
-/* O banco manda só a posição; nenhum valor das empresas chega aqui. */
-let rankingAdmin = null, rankingPor = "lucro", pedidoRanking = 0;
+/* A lista traz só a posição. Os saldos são pedidos ao banco quando o administrador clica em "Mostrar saldos". */
+let saldosAdmin = null, rankingAdmin = null, rankingPor = "lucro", pedidoRanking = 0;
 async function carregarRanking() {
   const pedido = ++pedidoRanking;
   if (servidorLigado || !sb) { rankingAdmin = null; return; }
@@ -358,8 +358,16 @@ async function carregarRanking() {
   if (error && rankingAdmin) toast("Não consegui atualizar o ranking: " + error.message);
   if (error) return;
   rankingAdmin = data || [];
+  if (saldosAdmin) await carregarSaldos();
   renderRanking();
 }
+
+async function carregarSaldos() {
+  const { data, error } = await sb.rpc("admin_saldos");
+  if (error) { toast("Não consegui carregar os saldos: " + error.message); return; }
+  saldosAdmin = new Map((data || []).map(s => [s.user_id, Number(s.saldo) || 0]));
+}
+const saldoHtml = v => `<b class="num ${classeValor(v >= 0)}">${fmt(v)}</b>`;
 
 function mudancaRanking(r) {
   if (r.antes == null) return '<span class="chip mut">Novo</span>';
@@ -376,11 +384,25 @@ function renderRanking() {
     return `<li><button type="button" class="adm-item" data-gerenciar="${esc(r.user_id)}">
       <span class="adm-pos p${r.posicao}">${r.posicao}º</span>
       <span class="adm-quem"><b>${esc(nomeEmpresa(l))}</b><span class="small muted">${esc(l.email || "")}</span></span>
-      ${rankingPor === "lucro" && !r.positivo ? '<span class="chip warn">Sem lucro</span>' : ""}${mudancaRanking(r)}</button></li>`;
+      <span class="adm-rank-fim">${saldosAdmin && saldosAdmin.has(r.user_id) ? saldoHtml(saldosAdmin.get(r.user_id)) : ""}
+      <span class="adm-chips">${rankingPor === "lucro" && !r.positivo ? '<span class="chip warn">Sem lucro</span>' : ""}${mudancaRanking(r)}</span></span></button></li>`;
   }).join("") || `<li>${vazio("Nenhuma empresa lançou nada nesse período.")}</li>`;
   $("#rkNota").textContent = (rankingPor === "lucro" ? "Lucro: o que entrou menos o que saiu, só do que já foi recebido ou pago. " : "Entradas: tudo o que a empresa já recebeu, sem descontar as saídas. ")
-    + (periodo === "mes" ? "A mudança compara com o mês passado." : "A mudança compara com o fim do mês passado.");
+    + (periodo === "mes" ? "A mudança compara com o mês passado." : "A mudança compara com o fim do mês passado.")
+    + (saldosAdmin ? " Saldo: quanto a empresa tem hoje, igual à tela Hoje dela. Não muda com o período nem define a posição." : "");
+  $("#rkSaldos").textContent = saldosAdmin ? "Esconder saldos" : "Mostrar saldos";
+  $("#rkSaldos").setAttribute("aria-pressed", Boolean(saldosAdmin));
+  $("#rkTotal").hidden = !saldosAdmin;
+  if (saldosAdmin) {
+    const n = saldosAdmin.size, total = arred([...saldosAdmin.values()].reduce((a, v) => a + v, 0));
+    $("#rkTotal").innerHTML = `<span>Saldo geral <span class="small muted">${n === 1 ? "1 empresa" : n + " empresas somadas"}</span></span>${saldoHtml(total)}`;
+  }
 }
+$("#rkSaldos").onclick = async () => {
+  if (saldosAdmin) saldosAdmin = null;
+  else { $("#rkSaldos").disabled = true; await carregarSaldos(); $("#rkSaldos").disabled = false; }
+  renderRanking();
+};
 $("#rkPor").addEventListener("click", e => {
   const b = e.target.closest("[data-por]");
   if (b && b.dataset.por !== rankingPor) { rankingPor = b.dataset.por; carregarRanking(); }
