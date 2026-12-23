@@ -36,7 +36,7 @@ async function carregarAdmin() {
   } else ({ data, error } = await sb.rpc("painel_admin"));
   if (error) { $("#admStatus").textContent = "Não consegui carregar: " + error.message; return; }
   adminLinhas = data || [];
-  await Promise.all([carregarExtrasAdmin(), carregarChamadosAdmin(), carregarEquipe()]);
+  await Promise.all([carregarExtrasAdmin(), carregarChamadosAdmin(), carregarEquipe(), carregarRanking()]);
   $("#admStatus").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   renderAdmin();
 }
@@ -65,7 +65,7 @@ async function acaoAdmin(nome, dados, sucesso) {
 }
 
 /* ---------- seções ---------- */
-const SECOES_ADMIN = { geral: () => true, empresas: () => true, suporte: () => !!adminChamados, avisos: () => !!adminExtras, equipe: () => equipeOk, historico: () => !!adminExtras };
+const SECOES_ADMIN = { geral: () => true, empresas: () => true, ranking: () => !!rankingAdmin, suporte: () => !!adminChamados, avisos: () => !!adminExtras, equipe: () => equipeOk, historico: () => !!adminExtras };
 function abrirSecao(s) {
   adminSecao = SECOES_ADMIN[s] && SECOES_ADMIN[s]() ? s : "geral";
   $$("#admNav button").forEach(b => {
@@ -346,6 +346,46 @@ $("#fmAviso").addEventListener("submit", e => {
   });
 });
 $("#avTirar").onclick = async () => { if (await acaoAdmin("admin_avisar", { texto: "", ate: null }, "Aviso tirado do ar.")) carregarAviso(); };
+
+/* ---------- ranking (supabase/ranking.sql) ---------- */
+/* O banco manda só a posição; nenhum valor das empresas chega aqui. */
+let rankingAdmin = null, rankingPor = "lucro", pedidoRanking = 0;
+async function carregarRanking() {
+  const pedido = ++pedidoRanking;
+  if (servidorLigado || !sb) { rankingAdmin = null; return; }
+  const { data, error } = await sb.rpc("admin_ranking", { periodo: $("#rkPeriodo").value, por: rankingPor });
+  if (pedido !== pedidoRanking) return; // trocou o filtro enquanto carregava
+  if (error && rankingAdmin) toast("Não consegui atualizar o ranking: " + error.message);
+  if (error) return;
+  rankingAdmin = data || [];
+  renderRanking();
+}
+
+function mudancaRanking(r) {
+  if (r.antes == null) return '<span class="chip mut">Novo</span>';
+  const n = r.antes - r.posicao;
+  if (!n) return '<span class="small muted">manteve</span>';
+  return `<span class="chip ${n > 0 ? "in" : "out"}">${n > 0 ? "▲ subiu" : "▼ caiu"} ${Math.abs(n)}</span>`;
+}
+
+function renderRanking() {
+  const periodo = $("#rkPeriodo").value;
+  $$("#rkPor button").forEach(b => b.setAttribute("aria-pressed", b.dataset.por === rankingPor));
+  $("#rkLista").innerHTML = rankingAdmin.map(r => {
+    const l = linhaAdmin(r.user_id) || { user_id: r.user_id };
+    return `<li><button type="button" class="adm-item" data-gerenciar="${esc(r.user_id)}">
+      <span class="adm-pos p${r.posicao}">${r.posicao}º</span>
+      <span class="adm-quem"><b>${esc(nomeEmpresa(l))}</b><span class="small muted">${esc(l.email || "")}</span></span>
+      ${rankingPor === "lucro" && !r.positivo ? '<span class="chip warn">Sem lucro</span>' : ""}${mudancaRanking(r)}</button></li>`;
+  }).join("") || `<li>${vazio("Nenhuma empresa lançou nada nesse período.")}</li>`;
+  $("#rkNota").textContent = (rankingPor === "lucro" ? "Lucro: o que entrou menos o que saiu, só do que já foi recebido ou pago. " : "Entradas: tudo o que a empresa já recebeu, sem descontar as saídas. ")
+    + (periodo === "mes" ? "A mudança compara com o mês passado." : "A mudança compara com o fim do mês passado.");
+}
+$("#rkPor").addEventListener("click", e => {
+  const b = e.target.closest("[data-por]");
+  if (b && b.dataset.por !== rankingPor) { rankingPor = b.dataset.por; carregarRanking(); }
+});
+$("#rkPeriodo").addEventListener("change", carregarRanking);
 
 /* ---------- equipe ---------- */
 let equipeOk = false;

@@ -106,9 +106,10 @@ mostra quem receberia mensagem hoje. Cadastre o WhatsApp dos clientes em **Clien
 
 ## Painel Admin e Suporte
 
-No **SQL Editor**, rode nesta ordem (pode repetir sem problema): `assinatura.sql`, `admin.sql` e `suporte.sql`.
+No **SQL Editor**, rode nesta ordem (pode repetir sem problema): `assinatura.sql`, `admin.sql`, `suporte.sql` e `ranking.sql`.
 
 - `admin.sql`: ações sobre as contas, aviso para todos e histórico.
 - `suporte.sql`: aba **Suporte** para os clientes, caixa de conversas no Admin, anotações internas e equipe do painel.
+- `ranking.sql`: ranking das empresas por lucro ou por entradas. Manda só a posição, nunca os valores.
 
 Sem algum deles, o site continua funcionando e só esconde a parte que falta.

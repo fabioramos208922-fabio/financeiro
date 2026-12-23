@@ -20,6 +20,16 @@ button.adm-item:hover b,button.adm-item:hover .adm-seta{color:var(--accent)}
 .adm-seta{color:var(--muted);font-size:1.2rem;line-height:1}
 .adm-quem{display:flex;flex-direction:column;flex:1;min-width:0;overflow-wrap:anywhere}
 
+/* ranking */
+.adm-rank-card{max-width:820px}
+.adm-rank-barra{margin-bottom:8px}
+.adm-rank{list-style:none;margin:0;padding:0}
+.adm-rank li+li{border-top:1px solid var(--line)}
+.adm-pos{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--surface2);font-family:var(--display);font-weight:700}
+.adm-pos.p1{background:#e8b93f;color:#2b1f00}
+.adm-pos.p2{background:#c3ccd4;color:#1d252b}
+.adm-pos.p3{background:#c98a56;color:#2a1503}
+
 /* cadastros por mês */
 .adm-meses{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;height:190px}
 .adm-mes{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:6px}

@@ -1,0 +1,43 @@
+-- Alívio: ranking das empresas no painel Admin.
+-- Rode uma vez no Supabase: SQL Editor > New query > cole tudo > Run. Pode rodar de novo sem problema.
+-- Precisa da tabela.sql e da assinatura.sql já rodadas antes.
+-- Devolve só a posição de cada empresa: os valores nunca saem do banco.
+
+-- periodo: 'mes' (este mês), 'ano' (este ano) ou 'tudo'. por: 'lucro' (entradas - saídas) ou 'entradas'.
+-- Conta só o que já foi recebido ou pago até hoje; conta prevista fica de fora.
+-- antes = posição no fim do mês passado (em 'mes', a posição no mês passado); null = não estava no ranking.
+create or replace function public.admin_ranking(periodo text default 'tudo', por text default 'lucro')
+returns table (posicao int, user_id uuid, antes int, positivo boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  hoje  date := (now() at time zone 'America/Sao_Paulo')::date;
+  mes   text := to_char(hoje, 'YYYY-MM-01');
+  ate   text := to_char(hoje, 'YYYY-MM-DD');
+  de    text;
+  de_antes text;
+begin
+  if not public.eh_admin() then raise exception 'sem permissão'; end if;
+  if periodo is null or periodo not in ('mes', 'ano', 'tudo') or por is null or por not in ('lucro', 'entradas') then
+    raise exception 'opção inválida';
+  end if;
+  de := case periodo when 'mes' then mes when 'ano' then to_char(hoje, 'YYYY-01-01') else '' end;
+  de_antes := case periodo when 'mes' then to_char(hoje - interval '1 month', 'YYYY-MM-01') else de end;
+  return query
+  with itens as (
+    select d.user_id as dono, i ->> 'data' as dia,
+      case when i ->> 'tipo' = 'entrada' then 1 when por = 'lucro' then -1 else 0 end
+        * case when jsonb_typeof(i -> 'valor') = 'number' then (i ->> 'valor')::numeric else 0 end as v
+    from public.documentos d
+    join public.assinaturas a on a.user_id = d.user_id
+    cross join lateral jsonb_array_elements(case when jsonb_typeof(d.dados -> 'itens') = 'array' then d.dados -> 'itens' else '[]'::jsonb end) i
+    where d.id like 'm-%' and i ->> 'status' = 'realizado' and i ->> 'data' <= ate
+  ), agora as (
+    select x.dono, sum(x.v) as total, rank() over (order by sum(x.v) desc)::int as pos from itens x where x.dia >= de group by x.dono
+  ), passado as (
+    select x.dono, rank() over (order by sum(x.v) desc)::int as pos from itens x where x.dia >= de_antes and x.dia < mes group by x.dono
+  )
+  select g.pos, g.dono, p.pos, g.total > 0 from agora g left join passado p on p.dono = g.dono order by g.pos, g.dono;
+end $$;
+
+revoke execute on function public.admin_ranking(text, text) from public, anon;
+grant execute on function public.admin_ranking(text, text) to authenticated;

@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
 <link rel="stylesheet" href="css/conta.css?v=ebc067a6">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
-<link rel="stylesheet" href="css/admin.css?v=9e9b6a71">
+<link rel="stylesheet" href="css/admin.css?v=a6b08b7a">
 <link rel="stylesheet" href="css/vidro-site.css?v=7ff9521c">
 <link rel="stylesheet" href="css/tema-alivio.css?v=b16cd6b5">
 </head>
@@ -399,6 +399,7 @@
     <div class="adm-nav-box"><div class="seg" id="admNav" role="group" aria-label="Seções do painel admin">
       <button type="button" data-secao="geral" aria-pressed="true">Visão geral</button>
       <button type="button" data-secao="empresas" aria-pressed="false">Empresas</button>
+      <button type="button" data-secao="ranking" aria-pressed="false" hidden>Ranking</button>
       <button type="button" data-secao="suporte" aria-pressed="false" hidden>Suporte <span class="bola" id="admConta" hidden></span></button>
       <button type="button" data-secao="avisos" aria-pressed="false" hidden>Avisos</button>
       <button type="button" data-secao="equipe" aria-pressed="false" hidden>Equipe</button>
@@ -426,6 +427,19 @@
           <thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Último uso</th><th>Cadastro</th><th></th></tr></thead>
           <tbody id="admCorpo"></tbody>
         </table></div>
+      </div>
+    </div>
+
+    <div class="adm-parte" data-parte="ranking" hidden>
+      <div class="card adm-rank-card">
+        <div class="card-h"><div><h3>Ranking das empresas</h3><span class="small muted">Só a posição. Os valores de cada empresa não aparecem.</span></div></div>
+        <div class="row adm-rank-barra">
+          <div class="seg" id="rkPor" role="group" aria-label="Ordenar o ranking por"><button type="button" data-por="lucro" aria-pressed="true">Mais lucro</button><button type="button" data-por="entradas" aria-pressed="false">Mais entradas</button></div>
+          <span class="sp"></span>
+          <select id="rkPeriodo" aria-label="Período do ranking"><option value="tudo">Desde o começo</option><option value="ano">Este ano</option><option value="mes">Este mês</option></select>
+        </div>
+        <ol class="adm-rank" id="rkLista"></ol>
+        <p class="small muted" id="rkNota" style="margin-bottom:0"></p>
       </div>
     </div>
 
@@ -749,7 +763,7 @@
 <script src="js/conta.js?v=c4737398"></script>
 <script src="js/assinatura.js?v=6f4ef235"></script>
 <script src="js/telas/suporte.js?v=81400ba6"></script>
-<script src="js/telas/admin.js?v=a043d98a"></script>
+<script src="js/telas/admin.js?v=9668727c"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/telas/hoje.js?v=2c786d5e"></script>
 <script src="js/telas/painel.js?v=98aede6e"></script>
