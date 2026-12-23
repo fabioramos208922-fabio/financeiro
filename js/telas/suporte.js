@@ -35,20 +35,22 @@ function desenharMensagens(caixa, msgs, admin) {
 /* ---------- cliente ---------- */
 let meusChamados = null, chamadoCliente = null, enviandoSuporte = false;
 
+/* A aba e os botões "Precisa de ajuda?" (topo e janela de planos) aparecem e somem juntos. */
+function mostrarSuporte(sim) { $$("#t-suporte,[data-ajuda]").forEach(b => { b.hidden = !sim; }); }
+
 async function carregarSuporte() {
-  if (servidorLigado || !sb || !usuario || ehAdmin) { $("#t-suporte").hidden = true; return; }
+  if (servidorLigado || !sb || !usuario || ehAdmin) { mostrarSuporte(false); return; }
   let r;
   try { r = await sb.rpc("suporte_meus"); } catch (e) { return; }
-  if (r.error) { if (!meusChamados) $("#t-suporte").hidden = true; return; }
+  if (r.error) { if (!meusChamados) mostrarSuporte(false); return; }
   meusChamados = r.data || [];
-  $("#t-suporte").hidden = false;
+  mostrarSuporte(true);
   renderSuporte();
 }
 
 function renderSuporte() {
   const novas = meusChamados.filter(c => c.nao_lida).length, c = meusChamados.find(x => x.id === chamadoCliente);
-  $("#spBola").hidden = !novas;
-  $("#spBola").textContent = novas;
+  for (const s of ["#spBola", "#ajBola"]) { $(s).hidden = !novas; $(s).textContent = novas; }
   $("#spLista").innerHTML = meusChamados.map(x => itemChamado(x, chamadoCliente, false)).join("") || vazio("Suas conversas aparecem aqui.");
   $("#spTopo").innerHTML = c ? `<b>${esc(c.assunto)}</b>${chipChamado({ ...c, nao_lida: false }, false)}` : "<b>Nova conversa</b>";
   $("#spAssuntoBox").hidden = !!c;
@@ -71,6 +73,16 @@ function abrirNoCliente(id) {
 }
 $("#spLista").addEventListener("click", e => { const b = e.target.closest("[data-chamado]"); if (b) abrirNoCliente(Number(b.dataset.chamado)); });
 $("#spNova").onclick = () => { if (!meusChamados) return; abrirNoCliente(null); $("#spAssunto").focus(); };
+/* Pedir ajuda abre a resposta nova, se tiver; sem conversa nenhuma, já abre o formulário. */
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-ajuda]") || !meusChamados) return;
+  fecharModal("#mdPlanos");
+  showTab("suporte");
+  window.scrollTo({ top: 0 });
+  const nova = meusChamados.find(c => c.nao_lida);
+  if (nova) abrirNoCliente(nova.id);
+  else if (!meusChamados.length) $("#spNova").click();
+});
 $("#spVoltar").onclick = () => $("#spCaixa").classList.remove("aberta");
 $("#t-suporte").addEventListener("click", () => { if (meusChamados) carregarSuporte(); });
 $("#fmSuporte").addEventListener("submit", async e => {

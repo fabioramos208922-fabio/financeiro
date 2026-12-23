@@ -55,6 +55,19 @@ button.adm-item:hover b,button.adm-item:hover .adm-seta{color:var(--accent)}
 .adm-autor{display:block}
 .adm-ficha textarea,.sup-form textarea{width:100%;resize:vertical;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 
+/* botão "Precisa de ajuda?" no topo */
+.btn[data-ajuda][hidden]{display:none}
+.brand .ajuda{grid-column:1/-1;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ajuda .curto{display:none}
+@media (max-width:900px){
+  .brand:has(.ajuda:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto auto}
+  .brand .ajuda{grid-column:3;grid-row:1/3;margin:0;padding:10px 14px;font-size:.92rem;position:relative}
+  .brand:has(.ajuda:not([hidden])) #btnNovo{grid-column:4}
+  .ajuda .longo{display:none}
+  .ajuda .curto{display:inline}
+  .ajuda .bola{position:absolute;top:-6px;right:-4px}
+}
+
 /* conversas */
 .card.sup{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0;padding:0;overflow:hidden;min-height:480px}
 .sup-lista{border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:6px;max-height:680px;overflow:auto}

@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
 <link rel="stylesheet" href="css/conta.css?v=ebc067a6">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
-<link rel="stylesheet" href="css/admin.css?v=a6b08b7a">
+<link rel="stylesheet" href="css/admin.css?v=ba42ade5">
 <link rel="stylesheet" href="css/vidro-site.css?v=7ff9521c">
 <link rel="stylesheet" href="css/tema-alivio.css?v=b16cd6b5">
 </head>
@@ -34,6 +34,7 @@
       <span class="status" id="syncStatus">Carregando…</span>
       <button type="button" class="assin-selo" id="assinSelo" hidden></button>
       <button class="btn pri" id="btnNovo">+ Lançar</button>
+      <button type="button" class="btn ajuda" id="btnAjuda" data-ajuda aria-label="Precisa de ajuda? Falar com o suporte" hidden><span class="longo">Precisa de ajuda?</span><span class="curto">Ajuda</span><span class="bola" id="ajBola" hidden></span></button>
     </div>
     <nav class="tabs" role="tablist" aria-label="Seções">
       <button class="tab" role="tab" id="t-hoje" aria-controls="p-hoje" data-tab="hoje" aria-selected="true" aria-label="Hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span class="longo">Hoje</span><span class="curto">Hoje</span></button>
@@ -627,7 +628,7 @@
     </ul>
     <p class="planos-gratis" id="plGratis"><b>Como funciona:</b> você cadastra o cartão no Mercado Pago, usa 7 dias de graça e, se não cancelar, a cobrança começa sozinha no 8º dia. Cancele quando quiser em Configurações.</p>
     <p class="small muted" style="margin:0">Pagamento seguro pelo Mercado Pago.</p>
-    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="plFechar">Agora não</button></div>
+    <div class="row"><button type="button" class="btn ghost" data-ajuda hidden>Precisa de ajuda?</button><span class="sp"></span><button type="button" class="btn" id="plFechar">Agora não</button></div>
   </div>
 </div>
 
@@ -762,7 +763,7 @@
 <script src="js/graficos.js?v=17416d9a"></script>
 <script src="js/conta.js?v=c4737398"></script>
 <script src="js/assinatura.js?v=6f4ef235"></script>
-<script src="js/telas/suporte.js?v=81400ba6"></script>
+<script src="js/telas/suporte.js?v=6cede5ef"></script>
 <script src="js/telas/admin.js?v=9668727c"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/telas/hoje.js?v=2c786d5e"></script>
