@@ -385,7 +385,7 @@ test("imposto entra no lucro do mês da venda (Simples e MEI)", () => {
 test("assinatura: situação, receita e regras do Mercado Pago", async () => {
   const pasta2 = path.join(__dirname, "..", "js", "dominio");
   const a = vm.runInThisContext(`(function(){${fs.readFileSync(path.join(pasta2, "assinatura.js"), "utf8")}
-return {situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`);
+return {venceLogo,contaParada,cadastrosPorMes,situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`);
   const agora = new Date("2026-12-04T12:00:00Z");
   // conta nova sem cartão: ainda não usa (escolhe o plano primeiro)
   eq(a.situacaoAssinatura({ status: "teste", plano: "mensal", teste_ate: "2026-12-09T12:00:00Z" }, agora).estado, "sem_plano");
@@ -407,6 +407,10 @@ return {situacaoAssinatura,resumoAdmin,receitaMensalPlano,PLANOS_ANKORIX};})()`)
     { plano: "mensal", status: "cancelada", teste_ate: "2026-11-01T00:00:00Z", pago_ate: "2026-11-20T00:00:00Z", criado: "2026-10-01T00:00:00Z" },
   ], agora);
   eq([r.total, r.ativas, r.teste, r.semPlano, r.vencidas, r.receita, r.novas30, r.usaram7], [6, 3, 1, 1, 1, 128.33, 3, 1]);
+  const quando = new Date("2026-12-04T12:00:00Z"), conta = x => ({ plano: "cortesia", status: "ativa", pago_ate: "2026-12-08T12:00:00Z", criado: "2026-10-05T12:00:00Z", ...x });
+  eq([a.venceLogo(conta({}), quando), a.venceLogo(conta({ plano: "mensal" }), quando), a.venceLogo(conta({ plano: "mensal", status: "cancelada" }), quando), a.venceLogo(conta({ pago_ate: "2027-02-01T12:00:00Z" }), quando), a.venceLogo(conta({ pago_ate: "2026-12-01T12:00:00Z" }), quando)], [true, false, true, false, false]);
+  eq([a.contaParada(conta({}), 14, quando), a.contaParada(conta({ ultimo_uso: "2026-12-01T12:00:00Z" }), 14, quando), a.contaParada(conta({ criado: "2026-12-02T12:00:00Z" }), 14, quando), a.contaParada(conta({ pago_ate: "2026-11-01T12:00:00Z" }), 14, quando)], [true, false, false, false]);
+  eq(a.cadastrosPorMes([conta({}), conta({ criado: "2026-02-10T12:00:00Z" }), conta({ criado: "2025-10-10T12:00:00Z" }), {}], "2026-02-15"), [["2025-09", 0], ["2025-10", 1], ["2025-11", 0], ["2025-12", 0], ["2026-01", 0], ["2026-02", 1]].map(([mk, n]) => ({ mk, n })));
 
   const mpr = await import(require("url").pathToFileURL(path.join(__dirname, "..", "supabase", "functions", "assinatura", "regras.js")).href);
   for (const k of ["mensal", "anual"]) eq(mpr.PLANOS[k].valor, a.PLANOS_ANKORIX[k].valor, "preço do " + k);

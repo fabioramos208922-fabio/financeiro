@@ -36,6 +36,26 @@ function receitaMensalPlano(plano) {
   return p ? Math.round(p.valor / p.meses * 100) / 100 : 0;
 }
 
+/* Acesso que acaba nos próximos 7 dias. Assinatura que renova sozinha não conta. */
+function venceLogo(a, agora = new Date()) {
+  const s = situacaoAssinatura(a, agora);
+  return s.estado === "ativa" && s.dias <= 7 && (a.plano === "cortesia" || s.cancelada);
+}
+
+/* Tem acesso, mas não mexe no sistema há tantos dias (quem nunca usou conta desde o cadastro). */
+function contaParada(a, dias, agora = new Date()) {
+  if (!["ativa", "teste"].includes(situacaoAssinatura(a, agora).estado)) return false;
+  return agora.getTime() - (Date.parse(a.ultimo_uso || a.criado) || 0) >= dias * UM_DIA;
+}
+
+/* Quantas empresas se cadastraram em cada um dos últimos 6 meses: [{ mk, n }]. */
+function cadastrosPorMes(linhas, hoje, meses = 6) {
+  const [ano, mes] = hoje.split("-").map(Number), chave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const out = Array.from({ length: meses }, (_, i) => ({ mk: chave(new Date(ano, mes - meses + i, 1)), n: 0 }));
+  for (const l of linhas || []) { const x = l.criado && out.find(o => o.mk === chave(new Date(l.criado))); if (x) x.n++; }
+  return out;
+}
+
 /* Linhas do painel admin -> totais dos cartões do painel. A receita conta só quem já paga. */
 function resumoAdmin(linhas, agora = new Date()) {
   const r = { total: 0, teste: 0, ativas: 0, vencidas: 0, semPlano: 0, receita: 0, novas30: 0, usaram7: 0, cortesia: 0 };

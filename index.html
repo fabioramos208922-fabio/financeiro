@@ -15,10 +15,11 @@
 <link rel="stylesheet" href="css/layout.css?v=ac09f83c">
 <link rel="stylesheet" href="css/componentes.css?v=fe40175b">
 <link rel="stylesheet" href="css/futurista.css?v=3c81b522">
-<link rel="stylesheet" href="css/completo.css?v=7c1e9300">
+<link rel="stylesheet" href="css/completo.css?v=467299da">
 <link rel="stylesheet" href="css/relatorios.css?v=f590cda3">
 <link rel="stylesheet" href="css/conta.css?v=ebc067a6">
 <link rel="stylesheet" href="css/painel.css?v=4e419011">
+<link rel="stylesheet" href="css/admin.css?v=9e9b6a71">
 <link rel="stylesheet" href="css/vidro-site.css?v=7ff9521c">
 <link rel="stylesheet" href="css/tema-alivio.css?v=b16cd6b5">
 </head>
@@ -45,7 +46,8 @@
       <button class="tab" role="tab" id="t-metas" aria-controls="p-metas" data-tab="metas" aria-selected="false" aria-label="Metas e limites"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01"/></svg><span class="longo">Metas e limites</span><span class="curto">Metas</span></button>
       <button class="tab" role="tab" id="t-relatorios" aria-controls="p-relatorios" data-tab="relatorios" aria-selected="false" aria-label="Relatórios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span class="longo">Relatórios</span><span class="curto">Relatór.</span></button>
       <button class="tab" role="tab" id="t-config" aria-controls="p-config" data-tab="config" aria-selected="false" aria-label="Configurações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="longo">Configurações</span><span class="curto">Ajustes</span></button>
-      <button class="tab" role="tab" id="t-admin" aria-controls="p-admin" data-tab="admin" aria-selected="false" aria-label="Painel admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="longo">Admin</span><span class="curto">Admin</span></button>
+      <button class="tab" role="tab" id="t-suporte" aria-controls="p-suporte" data-tab="suporte" aria-selected="false" aria-label="Suporte" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg><span class="longo">Suporte</span><span class="curto">Suporte</span><span class="bola" id="spBola" hidden></span></button>
+      <button class="tab" role="tab" id="t-admin" aria-controls="p-admin" data-tab="admin" aria-selected="false" aria-label="Painel admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="longo">Admin</span><span class="curto">Admin</span><span class="bola" id="admBola" hidden></span></button>
     </nav>
     <div class="conta-lat" id="contaLat" hidden>
       <span class="small" id="contaEmail"></span>
@@ -373,27 +375,98 @@
     </div>
   </section>
   <!-- ADMIN (só para quem está na tabela admins do Supabase) -->
-  <section class="panel" id="p-admin" role="tabpanel" aria-labelledby="t-admin">
-    <div class="card-h"><h2>Painel admin</h2><span class="small muted" id="admStatus"></span><span class="sp"></span><button class="btn" id="admPlanos">Ver planos</button><button class="btn" id="admAtualizar">Atualizar</button></div>
-    <div class="tiles" id="admTiles"></div>
-    <div class="card">
-      <div class="card-h"><h2>Empresas</h2><span class="sp"></span>
-        <span id="admFiltros" hidden><select id="admFiltro" aria-label="Filtrar empresas"><option value="">Todas</option><option value="email">E-mail pendente</option><option value="cartao">Sem cartão</option><option value="vencidas">Vencidas</option><option value="bloqueadas">Bloqueadas</option></select></span>
-        <input type="text" id="admBusca" placeholder="Buscar empresa ou e-mail" aria-label="Buscar empresa ou e-mail"></div>
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Cadastro</th><th>Vence</th><th>Último uso</th><th class="r">Lançamentos</th><th></th></tr></thead>
-        <tbody id="admCorpo"></tbody>
-      </table></div>
+  <!-- SUPORTE (CLIENTE) -->
+  <section class="panel" id="p-suporte" role="tabpanel" aria-labelledby="t-suporte">
+    <div class="card-h"><div><h2>Suporte</h2><span class="small muted">Fale com a equipe do Alívio. A resposta aparece aqui mesmo.</span></div><span class="sp"></span><button class="btn pri" id="spNova">Nova conversa</button></div>
+    <div class="card sup" id="spCaixa">
+      <div class="sup-lista" id="spLista"></div>
+      <div class="sup-lado">
+        <button type="button" class="btn sm ghost sup-voltar" id="spVoltar">‹ Conversas</button>
+        <div class="sup-topo" id="spTopo"></div>
+        <div class="sup-msgs" id="spMsgs" aria-live="polite"></div>
+        <form id="fmSuporte" class="sup-form">
+          <div class="f" id="spAssuntoBox"><label for="spAssunto">Assunto</label><input type="text" id="spAssunto" maxlength="120" placeholder="Ex.: Não consigo importar o extrato" autocomplete="off"></div>
+          <div class="f"><label for="spTexto">Mensagem</label><textarea id="spTexto" rows="3" maxlength="2000" placeholder="Conte o que aconteceu e em qual tela"></textarea></div>
+          <div class="row"><span class="small muted">Não mande senhas nem dados de cartão.</span><span class="sp"></span><button class="btn pri">Enviar</button></div>
+        </form>
+      </div>
     </div>
-    <div class="grid2 eq" id="admMais" hidden>
-      <div class="card"><div class="card-h"><h3>Aviso para todas as empresas</h3></div>
+  </section>
+
+  <!-- ADMIN -->
+  <section class="panel" id="p-admin" role="tabpanel" aria-labelledby="t-admin">
+    <div class="card-h" style="margin:0"><h2>Painel admin</h2><span class="small muted" id="admStatus"></span><span class="sp"></span><button class="btn sm" id="admPlanos">Ver planos</button><button class="btn sm" id="admAtualizar">Atualizar</button></div>
+    <div class="adm-nav-box"><div class="seg" id="admNav" role="group" aria-label="Seções do painel admin">
+      <button type="button" data-secao="geral" aria-pressed="true">Visão geral</button>
+      <button type="button" data-secao="empresas" aria-pressed="false">Empresas</button>
+      <button type="button" data-secao="suporte" aria-pressed="false" hidden>Suporte <span class="bola" id="admConta" hidden></span></button>
+      <button type="button" data-secao="avisos" aria-pressed="false" hidden>Avisos</button>
+      <button type="button" data-secao="equipe" aria-pressed="false" hidden>Equipe</button>
+      <button type="button" data-secao="historico" aria-pressed="false" hidden>Histórico</button>
+    </div></div>
+
+    <div class="adm-parte" data-parte="geral">
+      <div class="tiles" id="admTiles"></div>
+      <div class="grid2 eq">
+        <div class="card"><div class="card-h"><h3>Precisa de você</h3></div><div class="adm-itens" id="admAtencao"></div></div>
+        <div class="card"><div class="card-h"><h3>Cadastros por mês</h3><span class="sp"></span><span class="small muted">últimos 6 meses</span></div><div class="adm-meses" id="admMeses"></div></div>
+      </div>
+      <div class="card"><div class="card-h"><h3>Empresas mais novas</h3><span class="sp"></span><button type="button" class="btn sm ghost" data-secao="empresas">Ver todas</button></div><div class="adm-itens" id="admNovas"></div></div>
+    </div>
+
+    <div class="adm-parte" data-parte="empresas" hidden>
+      <div class="card">
+        <div class="card-h"><h3>Empresas</h3><span class="small muted" id="admQtd"></span><span class="sp"></span><button type="button" class="btn sm" id="admBaixar">Baixar planilha</button></div>
+        <div class="adm-barra">
+          <input type="text" id="admBusca" placeholder="Buscar empresa ou e-mail" aria-label="Buscar empresa ou e-mail">
+          <select id="admFiltro" aria-label="Filtrar empresas"></select>
+          <select id="admOrdem" aria-label="Ordenar empresas"><option value="novas">Mais novas primeiro</option><option value="vence">Vencem primeiro</option><option value="uso">Usaram por último</option><option value="nome">Nome de A a Z</option></select>
+        </div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Empresa</th><th>Situação</th><th>Plano</th><th>Último uso</th><th>Cadastro</th><th></th></tr></thead>
+          <tbody id="admCorpo"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="adm-parte" data-parte="suporte" hidden>
+      <div class="card sup" id="asCaixa">
+        <div class="sup-lista">
+          <select id="asFiltro" aria-label="Filtrar conversas"><option value="aberto">Esperando você</option><option value="respondido">Respondidas</option><option value="resolvido">Resolvidas</option><option value="">Todas</option></select>
+          <div id="asLista"></div>
+        </div>
+        <div class="sup-lado">
+          <button type="button" class="btn sm ghost sup-voltar" id="asVoltar">‹ Conversas</button>
+          <div class="sup-topo" id="asTopo"></div>
+          <div class="sup-msgs" id="asMsgs" aria-live="polite"></div>
+          <form id="fmAdmSuporte" class="sup-form" hidden>
+            <div class="f"><label for="asPronta">Resposta pronta</label><select id="asPronta"></select></div>
+            <div class="f"><label for="asTexto">Sua resposta</label><textarea id="asTexto" rows="3" maxlength="2000"></textarea></div>
+            <div class="row"><label class="switch" for="asResolver"><input type="checkbox" id="asResolver"> <span>Marcar como resolvida</span></label><span class="sp"></span><button class="btn pri">Responder</button></div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="adm-parte" data-parte="avisos" hidden>
+      <div class="card adm-estreito"><div class="card-h"><h3>Aviso para todas as empresas</h3></div>
         <p class="small muted" style="margin-top:0">Aparece no topo do site para quem entrar. Use para avisar manutenção, novidade ou feriado.</p>
         <form id="fmAviso">
           <div class="f"><label for="avTexto">Aviso</label><input type="text" id="avTexto" maxlength="300" placeholder="Ex.: Sábado o sistema fica fora do ar das 8h às 9h" autocomplete="off"></div>
           <div class="row" style="margin-top:12px;align-items:flex-end"><div class="f"><label for="avAte">Mostrar até</label><input type="date" id="avAte"></div><span class="sp"></span><button class="btn pri">Publicar</button></div>
         </form>
         <div class="row" style="margin-top:14px"><span class="small muted" id="avAtual"></span><span class="sp"></span><button type="button" class="btn sm" id="avTirar" hidden>Tirar do ar</button></div></div>
-      <div class="card"><div class="card-h"><h3>Histórico do painel</h3><span class="sp"></span><span class="small muted">últimas 50 ações</span></div><div class="adm-lista" id="admHist"></div></div>
+    </div>
+
+    <div class="adm-parte" data-parte="equipe" hidden>
+      <div class="card adm-estreito"><div class="card-h"><h3>Quem tem acesso ao painel</h3></div>
+        <div class="adm-itens" id="admEquipe"></div>
+        <form id="fmEquipe" class="row" style="margin-top:16px;align-items:flex-end"><div class="f" style="flex:1"><label for="eqEmail">E-mail de quem vai entrar</label><input type="email" id="eqEmail" autocomplete="off" placeholder="pessoa@exemplo.com"></div><button class="btn pri">Adicionar</button></form>
+        <p class="small muted" style="margin-bottom:0">A pessoa precisa ter uma conta no Alívio com o e-mail confirmado. Só adicione quem você confia.</p></div>
+    </div>
+
+    <div class="adm-parte" data-parte="historico" hidden>
+      <div class="card"><div class="card-h"><h3>Histórico do painel</h3><span class="small muted">últimas 50 ações</span><span class="sp"></span><input type="text" id="admHistBusca" placeholder="Buscar no histórico" aria-label="Buscar no histórico"></div><div id="admHist"></div></div>
     </div>
   </section>
 </main>
@@ -556,16 +629,26 @@
 
 <!-- MODAL GERENCIAR CONTA (ADMIN) -->
 <div class="modal-bg" id="mdConta" role="dialog" aria-modal="true" aria-labelledby="ctaTitulo">
-  <div class="modal">
-    <h2 id="ctaTitulo"></h2>
-    <p class="muted" id="ctaInfo" style="margin:0"></p>
+  <div class="modal adm-ficha">
+    <div class="row"><h2 id="ctaTitulo"></h2><span class="sp"></span><button type="button" class="btn sm" id="ctaFechar">Fechar</button></div>
+    <div class="adm-ficha-info muted" id="ctaInfo"></div>
+    <dl class="adm-dados" id="ctaDados"></dl>
     <div class="adm-senha" id="ctaSenha" hidden>
       <b>Senha provisória</b>
       <div class="row"><input type="text" id="ctaSenhaTxt" readonly aria-label="Senha provisória"><button type="button" class="btn sm pri" id="ctaCopiar">Copiar</button></div>
       <span class="small muted">Copie agora: ela não aparece de novo. Peça para a pessoa trocar em Configurações depois de entrar.</span>
     </div>
-    <div id="ctaAcoes"></div>
-    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="ctaFechar">Fechar</button></div>
+    <div id="ctaSuporteBox"><div class="card-h"><h3>Conversas</h3><span class="sp"></span><button type="button" class="btn sm" id="ctaEscrever">Escrever mensagem</button></div>
+      <form id="ctaMsg" class="sup-form" hidden>
+        <div class="f"><label for="ctaAssunto">Assunto</label><input type="text" id="ctaAssunto" maxlength="120" autocomplete="off"></div>
+        <div class="f"><label for="ctaTexto">Mensagem</label><textarea id="ctaTexto" rows="3" maxlength="2000"></textarea></div>
+        <div class="row"><span class="sp"></span><button class="btn pri">Enviar</button></div>
+      </form>
+      <div class="adm-itens" id="ctaSuporte"></div></div>
+    <div id="ctaNotaBox" hidden><div class="card-h"><h3>Anotações</h3><span class="small muted">só administradores veem</span></div>
+      <textarea id="ctaNota" rows="3" maxlength="4000" aria-label="Anotações sobre a empresa" placeholder="Ex.: ligou dia 5, quer o plano anual"></textarea>
+      <div class="row" style="margin-top:8px"><span class="sp"></span><button type="button" class="btn sm" id="ctaNotaSalvar">Salvar anotação</button></div></div>
+    <div><h3>Ações</h3><div id="ctaAcoes" style="margin-top:8px"></div></div>
   </div>
 </div>
 
@@ -655,17 +738,18 @@
 <script src="js/dominio/personalizadas.js?v=85d6dafd"></script>
 <script src="js/dominio/gestao.js?v=4c36e522"></script>
 <script src="js/dominio/planilha.js?v=84fd7299"></script>
-<script src="js/dominio/assinatura.js?v=8fa2c224"></script>
+<script src="js/dominio/assinatura.js?v=7b7571c5"></script>
 <script src="js/util.js?v=2afab847"></script>
 <script src="js/nuvem-config.js?v=97c189ed"></script>
 <script src="js/servidor.js?v=082493cf"></script>
 <script src="js/estado.js?v=e923b84f"></script>
 <script src="js/animacao.js?v=f77a4f3a"></script>
-<script src="js/componentes.js?v=94c61376"></script>
+<script src="js/componentes.js?v=2e71c97c"></script>
 <script src="js/graficos.js?v=17416d9a"></script>
-<script src="js/conta.js?v=ab5e21ef"></script>
-<script src="js/assinatura.js?v=e0942624"></script>
-<script src="js/telas/admin.js?v=cbdbc55a"></script>
+<script src="js/conta.js?v=c4737398"></script>
+<script src="js/assinatura.js?v=6f4ef235"></script>
+<script src="js/telas/suporte.js?v=81400ba6"></script>
+<script src="js/telas/admin.js?v=a043d98a"></script>
 <script src="js/vidro.js?v=0ca0f746"></script>
 <script src="js/telas/hoje.js?v=2c786d5e"></script>
 <script src="js/telas/painel.js?v=98aede6e"></script>

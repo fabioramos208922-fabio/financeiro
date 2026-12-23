@@ -1,4 +1,4 @@
-/* Assinatura no app: selo do teste grátis, janela de planos, modo só leitura e painel admin.
+/* Assinatura no app: selo do teste grátis, janela de planos, e modo só leitura. O painel admin fica em js/telas/admin.js.
    Só vale com login (servidor próprio ou Supabase). Sem a tabela assinaturas no banco, nada aqui trava o app. */
 let assinatura, ehAdmin = false, somenteLeitura = false, adminLinhas = null, papelConta = "admin";
 
@@ -221,81 +221,5 @@ document.addEventListener("click", e => {
   if (somenteLeitura && e.target.closest("#btnNovo,[data-baixa],[data-edit],[data-delrule],#btnMetas")) bloquearLeitura(e);
 }, true);
 document.addEventListener("submit", e => {
-  if (somenteLeitura && !["fmLogin", "fmLiberar", "fmSenha"].includes(e.target.id)) bloquearLeitura(e);
+  if (somenteLeitura && !["fmLogin", "fmLiberar", "fmSenha", "fmSuporte"].includes(e.target.id)) bloquearLeitura(e);
 }, true);
-
-/* ---------- painel admin ---------- */
-async function carregarAdmin() {
-  if (!ehAdmin) return;
-  $("#admStatus").textContent = "Carregando…";
-  let data, error;
-  if (servidorLigado) {
-    try { data = (await api("GET", "/api/admin/empresas")).empresas.map(e => ({ ...e, user_id: e.id })); }
-    catch (e) { error = e; }
-  } else ({ data, error } = await sb.rpc("painel_admin"));
-  if (error) { $("#admStatus").textContent = "Não consegui carregar: " + error.message; return; }
-  adminLinhas = data || [];
-  await carregarExtrasAdmin();
-  $("#admStatus").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  renderAdmin();
-}
-
-function chipSituacao(l) {
-  const s = situacaoAssinatura(l);
-  if (s.estado === "sem_plano") return `<span class="chip mut">Sem cartão</span>`;
-  if (s.estado === "teste") return `<span class="chip warn">Teste · ${s.dias}d</span>`;
-  if (s.estado === "vencida") return `<span class="chip out">Vencida</span>`;
-  if (s.cancelada) return `<span class="chip mut">Cancelada · ${s.dias}d</span>`;
-  return `<span class="chip in">${l.plano === "cortesia" ? "Cortesia" : "Ativa"}</span>`;
-}
-
-function renderAdmin() {
-  if (!ehAdmin || !adminLinhas) return;
-  const r = resumoAdmin(adminLinhas);
-  $("#admTiles").innerHTML =
-    tile("Empresas cadastradas", String(r.total), `${r.novas30} nos últimos 30 dias`) +
-    tile("Assinantes ativos", String(r.ativas), r.cortesia ? `${r.cortesia} de cortesia` : "pagando em dia", "pos") +
-    tile("Em teste grátis", String(r.teste), r.semPlano ? `${r.semPlano} sem cartão ainda` : "com cartão cadastrado") +
-    tile("Receita por mês", fmt(r.receita), `vencidas: ${r.vencidas} · usaram na semana: ${r.usaram7}`);
-  const busca = norm($("#admBusca").value || "");
-  const linhas = adminLinhas.filter(l => passaFiltroAdmin(l) && (!busca || norm(`${l.empresa || ""} ${l.email || ""}`).includes(busca)));
-  $("#admCorpo").innerHTML = linhas.map(l => `<tr>
-      <td><b>${esc(l.empresa || "Sem nome")}</b><div class="small muted">${esc(l.email || "")}</div></td>
-      <td>${chipSituacao(l)}${chipsExtras(l)}</td>
-      <td>${esc(NOME_PLANO[l.plano] || l.plano)}</td>
-      <td>${dataCurta(l.criado)}</td>
-      <td>${dataCurta(situacaoAssinatura(l).ate)}</td>
-      <td>${l.ultimo_uso ? dataCurta(l.ultimo_uso) : "nunca"}</td>
-      <td class="r num">${l.lancamentos || 0}</td>
-      <td class="r">${extraDe(l) ? `<button class="btn sm" data-gerenciar="${esc(l.user_id)}">Gerenciar</button>` : `<button class="btn sm" data-liberar="${esc(l.user_id)}">Liberar dias</button>`}</td>
-    </tr>`).join("") || `<tr><td colspan="8">${vazio(busca || adminFiltro ? "Nenhuma empresa encontrada." : "Nenhuma empresa cadastrada ainda.")}</td></tr>`;
-}
-
-let liberarPara = null;
-document.addEventListener("click", e => {
-  const b = e.target.closest("[data-liberar]");
-  if (b) abrirLiberar(b.dataset.liberar);
-});
-function abrirLiberar(id) {
-  const l = (adminLinhas || []).find(x => x.user_id === id);
-  if (!l) return;
-  liberarPara = l.user_id;
-  $("#lbTexto").textContent = `${l.empresa || "Sem nome"} (${l.email || ""}) ganha dias de acesso sem pagar. Se já estiver em dia, os dias somam no fim.`;
-  abrirModal("#mdLiberar", "#lbDias");
-}
-$("#lbCancelar").onclick = () => fecharModal("#mdLiberar");
-$("#fmLiberar").addEventListener("submit", async e => {
-  e.preventDefault();
-  const dias = Math.round(Number($("#lbDias").value));
-  if (!(dias >= 1 && dias <= 3660)) { toast("Escolha de 1 a 3660 dias."); return; }
-  let error;
-  if (servidorLigado) await api("POST", `/api/admin/empresas/${liberarPara}/liberar`, { dias }).catch(e => { error = e; });
-  else ({ error } = await sb.rpc(adminExtras ? "admin_liberar_dias" : "admin_liberar", { alvo: liberarPara, dias }));
-  if (error) { toast("Não deu certo: " + error.message); return; }
-  fecharModal("#mdLiberar");
-  toast(`Liberados ${dias} dias.`);
-  carregarAdmin();
-});
-$("#admBusca").addEventListener("input", renderAdmin);
-$("#admAtualizar").onclick = carregarAdmin;
-$("#admPlanos").onclick = abrirPlanos;

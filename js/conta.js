@@ -293,6 +293,7 @@ async function entrarNaConta() {
   const dados = lerDocumentos(usuario.id);
   await carregarAssinatura();
   carregarAviso();
+  carregarSuporte();
   voltouDoPagamento();
   return colecaoSupabase(usuario.id, dados);
 }

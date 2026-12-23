@@ -103,3 +103,12 @@ e a mesma senha do `CRON_SECRET`) e clique em **Run**.
 Entre no site com o e-mail liberado, vá em **Configurações > Cobrança automática no WhatsApp**, mande uma
 **mensagem de teste** para o seu número, escolha as opções, marque **Ligar** e salve. A seção **Se fosse hoje**
 mostra quem receberia mensagem hoje. Cadastre o WhatsApp dos clientes em **Clientes e fornecedores**.
+
+## Painel Admin e Suporte
+
+No **SQL Editor**, rode nesta ordem (pode repetir sem problema): `assinatura.sql`, `admin.sql` e `suporte.sql`.
+
+- `admin.sql`: ações sobre as contas, aviso para todos e histórico.
+- `suporte.sql`: aba **Suporte** para os clientes, caixa de conversas no Admin, anotações internas e equipe do painel.
+
+Sem algum deles, o site continua funcionando e só esconde a parte que falta.

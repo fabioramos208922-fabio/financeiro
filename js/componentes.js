@@ -29,7 +29,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") { fecharModal("#" + aberto.id); return; }
   if (e.key !== "Tab") return;
   // Mantém o foco do teclado dentro do modal.
-  const focaveis = [...aberto.querySelectorAll("button,input,select")].filter(x => x.offsetWidth && !x.disabled);
+  const focaveis = [...aberto.querySelectorAll("button,input,select,textarea")].filter(x => x.offsetWidth && !x.disabled);
   const primeiro = focaveis[0], ultimo = focaveis[focaveis.length - 1];
   const atual = document.activeElement, fora = !aberto.contains(atual);
   if (e.shiftKey && (fora || atual === primeiro)) { e.preventDefault(); ultimo.focus(); }
